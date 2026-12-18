@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Keep the app on TanStack Start: public SSR routes live at the top level, customer routes sit under `_authenticated`, and admin routes add a verified role gate.
+- Put privileged operations in `src/lib/*.functions.ts` and helpers in `*.server.ts`; every admin action re-checks `has_role` before using the privileged client.
+- Store money as integer pesewas and convert to GHS only for display; all wallet movements go through atomic database functions with unique references.
+- Keep provider delivery honest: orders remain processing when provider credentials are absent, and only a confirmed provider response may mark them completed.
+

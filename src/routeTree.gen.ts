@@ -10,33 +10,117 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BuyRouteImport } from './routes/buy'
+import { Route as MarketplaceRouteImport } from './routes/marketplace'
+import { Route as BundlesSlugRouteImport } from './routes/bundles/$slug'
+import { Route as NetworksSlugRouteImport } from './routes/networks/$slug'
+import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
+import { Route as ApiPublicProviderWebhookRouteImport } from './routes/api/public/provider-webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BuyRoute = BuyRouteImport.update({
+  id: '/buy',
+  path: '/buy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketplaceRoute = MarketplaceRouteImport.update({
+  id: '/marketplace',
+  path: '/marketplace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BundlesSlugRoute = BundlesSlugRouteImport.update({
+  id: '/bundles/$slug',
+  path: '/bundles/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NetworksSlugRoute = NetworksSlugRouteImport.update({
+  id: '/networks/$slug',
+  path: '/networks/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPaystackWebhookRoute =
+  ApiPublicPaystackWebhookRouteImport.update({
+    id: '/api/public/paystack-webhook',
+    path: '/api/public/paystack-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicProviderWebhookRoute =
+  ApiPublicProviderWebhookRouteImport.update({
+    id: '/api/public/provider-webhook',
+    path: '/api/public/provider-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/buy': typeof BuyRoute
+  '/marketplace': typeof MarketplaceRoute
+  '/bundles/$slug': typeof BundlesSlugRoute
+  '/networks/$slug': typeof NetworksSlugRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/provider-webhook': typeof ApiPublicProviderWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/buy': typeof BuyRoute
+  '/marketplace': typeof MarketplaceRoute
+  '/bundles/$slug': typeof BundlesSlugRoute
+  '/networks/$slug': typeof NetworksSlugRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/provider-webhook': typeof ApiPublicProviderWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/buy': typeof BuyRoute
+  '/marketplace': typeof MarketplaceRoute
+  '/bundles/$slug': typeof BundlesSlugRoute
+  '/networks/$slug': typeof NetworksSlugRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/provider-webhook': typeof ApiPublicProviderWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/buy'
+    | '/marketplace'
+    | '/bundles/$slug'
+    | '/networks/$slug'
+    | '/api/public/paystack-webhook'
+    | '/api/public/provider-webhook'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/buy'
+    | '/marketplace'
+    | '/bundles/$slug'
+    | '/networks/$slug'
+    | '/api/public/paystack-webhook'
+    | '/api/public/provider-webhook'
+  id:
+    | '__root__'
+    | '/'
+    | '/buy'
+    | '/marketplace'
+    | '/bundles/$slug'
+    | '/networks/$slug'
+    | '/api/public/paystack-webhook'
+    | '/api/public/provider-webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BuyRoute: typeof BuyRoute
+  MarketplaceRoute: typeof MarketplaceRoute
+  BundlesSlugRoute: typeof BundlesSlugRoute
+  NetworksSlugRoute: typeof NetworksSlugRoute
+  ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
+  ApiPublicProviderWebhookRoute: typeof ApiPublicProviderWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +132,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/buy': {
+      id: '/buy'
+      path: '/buy'
+      fullPath: '/buy'
+      preLoaderRoute: typeof BuyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/marketplace': {
+      id: '/marketplace'
+      path: '/marketplace'
+      fullPath: '/marketplace'
+      preLoaderRoute: typeof MarketplaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bundles/$slug': {
+      id: '/bundles/$slug'
+      path: '/bundles/$slug'
+      fullPath: '/bundles/$slug'
+      preLoaderRoute: typeof BundlesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/networks/$slug': {
+      id: '/networks/$slug'
+      path: '/networks/$slug'
+      fullPath: '/networks/$slug'
+      preLoaderRoute: typeof NetworksSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/paystack-webhook': {
+      id: '/api/public/paystack-webhook'
+      path: '/api/public/paystack-webhook'
+      fullPath: '/api/public/paystack-webhook'
+      preLoaderRoute: typeof ApiPublicPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/provider-webhook': {
+      id: '/api/public/provider-webhook'
+      path: '/api/public/provider-webhook'
+      fullPath: '/api/public/provider-webhook'
+      preLoaderRoute: typeof ApiPublicProviderWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BuyRoute: BuyRoute,
+  MarketplaceRoute: MarketplaceRoute,
+  BundlesSlugRoute: BundlesSlugRoute,
+  NetworksSlugRoute: NetworksSlugRoute,
+  ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
+  ApiPublicProviderWebhookRoute: ApiPublicProviderWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

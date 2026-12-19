@@ -235,6 +235,7 @@ export type Database = {
           created_at: string
           currency: string
           customer_email: string
+          delivery_claimed_at: string | null
           failure_reason: string | null
           id: string
           idempotency_key: string
@@ -258,6 +259,7 @@ export type Database = {
           created_at?: string
           currency?: string
           customer_email: string
+          delivery_claimed_at?: string | null
           failure_reason?: string | null
           id?: string
           idempotency_key: string
@@ -280,6 +282,7 @@ export type Database = {
           created_at?: string
           currency?: string
           customer_email?: string
+          delivery_claimed_at?: string | null
           failure_reason?: string | null
           id?: string
           idempotency_key?: string
@@ -332,6 +335,8 @@ export type Database = {
           paystack_authorization_url: string | null
           purpose: string
           reference: string
+          refund_id: string | null
+          refund_status: string | null
           status: Database["public"]["Enums"]["payment_status"]
           updated_at: string
           user_id: string | null
@@ -351,6 +356,8 @@ export type Database = {
           paystack_authorization_url?: string | null
           purpose: string
           reference: string
+          refund_id?: string | null
+          refund_status?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           updated_at?: string
           user_id?: string | null
@@ -369,6 +376,8 @@ export type Database = {
           paystack_authorization_url?: string | null
           purpose?: string
           reference?: string
+          refund_id?: string | null
+          refund_status?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           updated_at?: string
           user_id?: string | null
@@ -763,6 +772,7 @@ export type Database = {
         }
         Returns: string
       }
+      claim_order_delivery: { Args: { p_order_id: string }; Returns: boolean }
       confirm_paystack_payment: {
         Args: {
           p_gateway_response: Json
@@ -781,6 +791,7 @@ export type Database = {
         Returns: string
       }
       get_admin_analytics: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_customer_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

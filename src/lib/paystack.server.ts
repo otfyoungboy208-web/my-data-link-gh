@@ -1,3 +1,4 @@
+import type { Json } from "@/integrations/supabase/types";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/paystack";
 const DEV_URL = "https://project--520a6f94-46fa-40d6-8391-7b17f8500b1e-dev.lovable.app";
 const PUBLISHED_URL = "https://project--520a6f94-46fa-40d6-8391-7b17f8500b1e.lovable.app";
@@ -22,7 +23,7 @@ export async function paystack(path: string, init: { method?: string; body?: unk
     },
     ...(init.body ? { body: JSON.stringify(init.body) } : {}),
   });
-  const payload = await response.json().catch(() => null) as { status?: boolean; message?: string; code?: string; data?: Record<string, unknown> } | null;
+  const payload = await response.json().catch(() => null) as { status?: boolean; message?: string; code?: string; data?: Record<string, Json | undefined> } | null;
   if (!response.ok || !payload?.status) {
     const message = `Paystack ${path} failed [${response.status}]: ${payload?.message ?? "no response body"}`;
     console.error(message);

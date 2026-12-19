@@ -1,3 +1,4 @@
+import { PageError, PageNotFound } from '@/components/page-state';
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/networks/$slug")({
     if (!data.networks.some((network) => network.slug === params.slug)) throw notFound();
   },
   head: ({ params }) => ({ meta: pageMeta(`${params.slug === "mtn" ? "MTN" : params.slug === "telecel" ? "Telecel" : "AirtelTigo"} Data Bundles | My Data Link GH`, `Browse ${params.slug} data bundles in Ghana with secure Paystack checkout and no-expiry options.`) }),
+  errorComponent: PageError, notFoundComponent: PageNotFound,
   component: NetworkPage,
 });
 function NetworkPage() {

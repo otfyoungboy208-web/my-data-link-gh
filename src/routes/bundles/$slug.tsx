@@ -1,3 +1,4 @@
+import { PageError, PageNotFound } from '@/components/page-state';
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/bundles/$slug")({
     return { origin };
   },
   head: ({ params, loaderData }) => ({ meta: pageMeta(`${params.slug.toUpperCase()} Data Bundle | My Data Link GH`, "View bundle pricing, validity and delivery details, then buy securely with Paystack or your customer wallet.", loaderData ? `${loaderData.origin}/og-image.png` : undefined) }),
+  errorComponent: PageError, notFoundComponent: PageNotFound,
   component: BundlePage,
 });
 function BundlePage() {

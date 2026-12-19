@@ -1,3 +1,4 @@
+import { PageError, PageNotFound } from '@/components/page-state';
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/buy")({
   validateSearch: searchSchema,
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogueQueryOptions),
   head: () => ({ meta: pageMeta("Buy Data Without Signup | My Data Link GH", "Purchase MTN, Telecel and AirtelTigo data without creating an account. Secure Paystack checkout and easy order tracking.") }),
+  errorComponent: PageError, notFoundComponent: PageNotFound,
   component: BuyPage,
 });
 function BuyPage() {

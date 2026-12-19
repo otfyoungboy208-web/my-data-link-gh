@@ -1,0 +1,10 @@
+alter table public.orders add column delivery_claimed_at timestamptz;
+alter table public.payments add column refund_id text;
+alter table public.payments add column refund_status text;
+create or replace function public.get_customer_metrics() returns jsonb language sql stable security invoker set search_path=public as $$ select jsonb_build_object('totalOrders',(select count(*) from public.orders where user_id=(select auth.uid())),'completedOrders',(select count(*) from public.orders where user_id=(select auth.uid()) and status='COMPLETED'),'pendingOrders',(select count(*) from public.orders where user_id=(select auth.uid()) and status in ('PENDING','PROCESSING')),'totalSpent',(select coalesce(sum(amount_pesewas),0) from public.orders where user_id=(select auth.uid()) and payment_status='success')); $$;
+revoke execute on function public.get_customer_metrics() from public, anon; grant execute on function public.get_customer_metrics() to authenticated;
+create or replace function public.claim_order_delivery(p_order_id uuid) returns boolean language plpgsql security definer set search_path=public as $$ declare v_id uuid; begin update public.orders set delivery_claimed_at=now() where id=p_order_id and payment_status='success' and status in ('PENDING','PROCESSING') and delivery_claimed_at is null returning id into v_id; return v_id is not null; end; $$;
+revoke execute on function public.claim_order_delivery(uuid) from public,anon,authenticated; grant execute on function public.claim_order_delivery(uuid) to service_role;
+create or replace function public.prevent_terminal_order_regression() returns trigger language plpgsql set search_path=public as $$ begin if old.status in ('COMPLETED','REFUNDED') and new.status<>old.status then raise exception 'A final order cannot move back to processing'; end if; return new; end; $$;
+create trigger prevent_terminal_order_regression before update on public.orders for each row execute function public.prevent_terminal_order_regression();
+create index profiles_created_id_idx on public.profiles(created_at desc,id);

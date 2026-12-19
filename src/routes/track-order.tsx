@@ -1,0 +1,14 @@
+import {createFileRoute} from '@tanstack/react-router';
+import {useMutation} from '@tanstack/react-query';
+import {useServerFn} from '@tanstack/react-start';
+import {useState} from 'react';
+import {toast} from 'sonner';
+import {PublicLayout} from '@/components/public-layout';
+import {Input} from '@/components/ui/input';
+import {Button} from '@/components/ui/button';
+import {Status} from '@/components/page-state';
+import {trackOrder} from '@/lib/payments.functions';
+import {formatDate,formatGhs} from '@/lib/format';
+import {pageMeta} from '@/lib/seo';
+export const Route=createFileRoute('/track-order')({head:()=>({meta:pageMeta('Track Order | My Data Link GH','Track a Ghanaian data bundle order with your order reference and email.')}),component:Page});
+function Page(){const [reference,setReference]=useState('');const [email,setEmail]=useState('');const track=useServerFn(trackOrder);const mutation=useMutation({mutationFn:()=>track({data:{reference:reference.trim(),email:email.trim()}}),onError:e=>toast.error(e.message)});return <PublicLayout><main className="page-container py-14"><div className="mx-auto max-w-xl"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Stay in the loop</p><h1 className="mt-2 text-3xl font-black">Track your order</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">Use the order reference from checkout and the email used for payment. We protect your details by requiring both.</p><form className="surface-card mt-7 grid gap-4 p-6" onSubmit={e=>{e.preventDefault();mutation.mutate();}}><label className="grid gap-2 text-sm font-medium">Order reference<Input placeholder="MDL-…" value={reference} onChange={e=>setReference(e.target.value)} required/></label><label className="grid gap-2 text-sm font-medium">Email address<Input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><Button className="h-12" disabled={mutation.isPending}>{mutation.isPending?'Checking…':'Track order'}</Button></form>{mutation.isSuccess&&(mutation.data?<section className="surface-card mt-6 p-6"><div className="flex justify-between gap-3"><h2 className="text-lg font-bold">{mutation.data.bundle_name}</h2><Status value={mutation.data.status}/></div><p className="mt-4 text-sm">Recipient: {mutation.data.recipient_phone}</p><p className="mt-2 text-sm">Amount: {formatGhs(mutation.data.amount_pesewas)}</p><p className="mt-2 text-sm">Payment: {mutation.data.payment_status}</p><p className="mt-3 text-xs text-muted-foreground">Updated {formatDate(mutation.data.updated_at)}</p>{mutation.data.failure_reason&&<p className="mt-4 text-sm text-destructive">{mutation.data.failure_reason}</p>}</section>:<p className="mt-6 rounded-xl bg-accent p-4 text-sm">No matching order was found. Check your reference and email.</p>)}</div></main></PublicLayout>;}

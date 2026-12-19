@@ -1,3 +1,4 @@
+import type { Json } from "@/integrations/supabase/types";
 import type { Database } from "@/integrations/supabase/types";
 import { paystack } from "./paystack.server";
 
@@ -54,7 +55,7 @@ export async function fulfilOrder(orderId: string) {
     return { configured: false, status: "PROCESSING" as const };
   }
 
-  let responsePayload: Record<string, unknown>;
+  let responsePayload: Record<string, Json | undefined>;
   let httpStatus = 500;
   try {
     const response = await fetch(`${baseUrl.replace(/\/$/, "")}/purchase`, {
@@ -64,7 +65,7 @@ export async function fulfilOrder(orderId: string) {
       signal: AbortSignal.timeout(20_000),
     });
     httpStatus = response.status;
-    responsePayload = await response.json().catch(() => ({ message: "Provider returned no JSON response" })) as Record<string, unknown>;
+    responsePayload = await response.json().catch(() => ({ message: "Provider returned no JSON response" })) as Record<string, Json | undefined>;
     if (!response.ok) responsePayload = { ...responsePayload, success: false, httpStatus };
   } catch (requestError) {
     responsePayload = { success: false, message: requestError instanceof Error ? requestError.message : "Provider request failed" };
@@ -99,7 +100,7 @@ export async function fulfilOrder(orderId: string) {
   return { configured: true, status: "PROCESSING" as const };
 }
 
-export async function processProviderUpdate(reference: string, status: string, providerReference: string | null, payload: Record<string, unknown>) {
+export async function processProviderUpdate(reference: string, status: string, providerReference: string | null, payload: Record<string, Json | undefined>) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: order, error } = await supabaseAdmin.from("orders").select("*").eq("reference", reference).maybeSingle();
   if (error) throw new Error(error.message);

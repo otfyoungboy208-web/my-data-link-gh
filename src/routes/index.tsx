@@ -1,3 +1,4 @@
+import { PageError, PageNotFound } from '@/components/page-state';
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, BadgeCheck, Clock3, CreditCard, Headphones, ShieldCheck, Smartphone, Zap } from "lucide-react";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/")({
     return { origin };
   },
   head: ({ loaderData }) => ({ meta: pageMeta("My Data Link GH — Your Trusted Data Marketplace", description, loaderData ? `${loaderData.origin}/og-image.png` : undefined), links: [{ rel: "canonical", href: loaderData?.origin ?? "/" }] }),
+  errorComponent: PageError, notFoundComponent: PageNotFound,
   component: HomePage,
 });
 

@@ -1,0 +1,4 @@
+import type {SupabaseClient} from '@supabase/supabase-js';
+import type {Database,Json} from '@/integrations/supabase/types';
+export async function requireAdmin(supabase:SupabaseClient<Database>,userId:string){const {data,error}=await supabase.rpc('has_role',{_user_id:userId,_role:'admin'});if(error||data!==true)throw new Error('Administrator access required');const {data:profile}=await supabase.from('profiles').select('account_status').eq('id',userId).single();if(profile?.account_status!=='active')throw new Error('An active administrator account is required');}
+export async function audit(actorId:string,action:string,entityType:string,entityId:string,details:Json={}){const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const {error}=await supabaseAdmin.from('audit_logs').insert({actor_id:actorId,action,entity_type:entityType,entity_id:entityId,details});if(error)throw new Error(error.message);}

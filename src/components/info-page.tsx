@@ -1,0 +1,3 @@
+import {PublicLayout} from './public-layout';
+import type {ReactNode} from 'react';
+export function InfoPage({title,intro,children}:{title:string;intro:string;children:ReactNode}){return <PublicLayout><main className="page-container py-14"><div className="mx-auto max-w-3xl"><p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">My Data Link GH</p><h1 className="mt-3 text-4xl font-black tracking-tight">{title}</h1><p className="mt-5 text-base leading-7 text-muted-foreground">{intro}</p><div className="surface-card mt-8 space-y-7 p-6 text-sm leading-7 sm:p-9">{children}</div></div></main></PublicLayout>;}

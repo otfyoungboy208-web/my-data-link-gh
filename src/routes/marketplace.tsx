@@ -1,3 +1,4 @@
+import { PageError, PageNotFound } from '@/components/page-state';
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/marketplace")({
   validateSearch: searchSchema,
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogueQueryOptions),
   head: () => ({ meta: pageMeta("Buy Data Bundles in Ghana | My Data Link GH", description) }),
+  errorComponent: PageError, notFoundComponent: PageNotFound,
   component: MarketplacePage,
 });
 

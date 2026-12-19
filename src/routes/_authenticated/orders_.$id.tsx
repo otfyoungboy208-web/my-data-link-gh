@@ -1,0 +1,10 @@
+import { createFileRoute, Link,notFound } from '@tanstack/react-router';
+import {useSuspenseQuery} from '@tanstack/react-query';
+import { DashboardLayout } from '@/components/dashboard-layout';
+import { PageError,PageNotFound,Status } from '@/components/page-state';
+import { Button } from '@/components/ui/button';
+import { orderOptions } from '@/lib/customer-queries';
+import {formatGhs,formatDate} from '@/lib/format';
+import {pageMeta} from '@/lib/seo';
+export const Route=createFileRoute('/_authenticated/orders_/$id')({loader:async({context,params})=>{const order=await context.queryClient.ensureQueryData(orderOptions(params.id));if(!order)throw notFound();},head:()=>({meta:pageMeta('Order Details | My Data Link GH','Your order, payment and delivery status.')}),errorComponent:PageError,notFoundComponent:PageNotFound,component:Page});
+function Page(){const {id}=Route.useParams();const {data}=useSuspenseQuery(orderOptions(id));if(!data)return null;return <DashboardLayout title="Order details"><Button variant="outline" asChild><Link to="/orders">← All orders</Link></Button><div className="surface-card mt-5 p-6"><div className="flex flex-wrap justify-between gap-4"><h2 className="text-xl font-bold">{data.bundle_name}</h2><Status value={data.status}/></div><p className="mt-3 break-all text-sm text-muted-foreground">{data.reference}</p><dl className="mt-6 grid gap-5 sm:grid-cols-2">{[['Recipient',data.recipient_phone],['Amount',formatGhs(data.amount_pesewas)],['Payment method',data.payment_method],['Payment status',data.payment_status],['Created',formatDate(data.created_at)],['Last update',formatDate(data.updated_at)]].map(([k,v])=><div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 font-semibold">{v}</dd></div>)}</dl>{data.failure_reason&&<p className="mt-6 rounded-xl bg-accent p-4 text-sm">{data.failure_reason}</p>}<p className="mt-6 text-sm leading-6 text-muted-foreground">Payment verification and delivery are separate. Only confirmed provider delivery marks an order completed.</p><Button asChild className="mt-5"><Link to="/support">Get help with this order</Link></Button></div></DashboardLayout>;}

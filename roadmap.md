@@ -13,3 +13,5 @@
 - [ ] Build contact and support tickets with stored messages and owner notification
 - [ ] Test key business rules, desktop and mobile journeys, security, and production build
 - [ ] Register the Paystack webhook on the stable development address and document production activation
+
+- [ ] Integrate DataMart GH official authentication, number verification, purchases, order status, cancellation and delivery tracking; activate only with verified credentials

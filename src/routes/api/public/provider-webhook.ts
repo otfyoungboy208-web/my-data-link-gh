@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/public/provider-webhook")({
       if (providedBuffer.length !== expectedBuffer.length || !timingSafeEqual(providedBuffer, expectedBuffer)) return new Response("Invalid signature", { status: 401 });
       try {
         const body = z.object({ reference: z.string(), status: z.string(), provider_reference: z.string().optional() }).passthrough().parse(JSON.parse(raw));
-        const result = await processProviderUpdate(body.reference, body.status, body.provider_reference ?? null, body);
+        const result = await processProviderUpdate(body.reference, body.status, body.provider_reference ?? null, {reference:body.reference,status:body.status,provider_reference:body.provider_reference??null});
         return Response.json(result);
       } catch (error) {
         console.error("Provider webhook processing failed", error);

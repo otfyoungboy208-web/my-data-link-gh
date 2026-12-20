@@ -1,3 +1,5 @@
+import { getRequest } from '@tanstack/react-start/server';
+import { createPublicSupabase } from './public-supabase.server';
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -19,7 +21,11 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
   }).parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const email = data.customerEmail.trim().toLowerCase();
+    if(process.env['DATA_PROVIDER_READY']!=='true')throw new Error('Data purchases are paused while the delivery provider is being activated. No payment has been taken.');
+    const token=getRequest().headers.get('authorization')?.replace(/^Bearer /,'');
+    let userId:string|null=null;
+    let email=data.customerEmail.trim().toLowerCase();
+    if(token){const {data:account,error}=await createPublicSupabase().auth.getUser(token);if(error)throw new Error('Please sign in again.');if(account.user){userId=account.user.id;email=account.user.email??email;const {data:profile}=await supabaseAdmin.from('profiles').select('account_status').eq('id',userId).single();if(profile?.account_status!=='active')throw new Error('An active account is required.');}}
     if (data.orderReference) {
       const { data: existingOrder } = await supabaseAdmin.from("orders").select("id,reference,customer_email").eq("reference", data.orderReference).eq("customer_email", email).maybeSingle();
       if (existingOrder) {
@@ -39,6 +45,7 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
       reference: orderReference,
       idempotency_key: data.idempotencyKey,
       customer_email: email,
+      user_id: userId,
       network_id: bundle.network_id,
       bundle_id: bundle.id,
       bundle_name: bundle.name,
@@ -49,7 +56,7 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
     }).select("id,reference").single();
     if (orderError) throw new Error(orderError.message);
     const paymentReference = `order-${order.id}`;
-    const { error: paymentError } = await supabaseAdmin.from("payments").insert({ reference: paymentReference, order_id: order.id, customer_email: email, amount_pesewas: bundle.price_pesewas, purpose: "order_payment", idempotency_key: data.idempotencyKey });
+    const { error: paymentError } = await supabaseAdmin.from("payments").insert({ reference: paymentReference, order_id: order.id, user_id: userId, customer_email: email, amount_pesewas: bundle.price_pesewas, purpose: "order_payment", idempotency_key: data.idempotencyKey });
     if (paymentError) {
       await supabaseAdmin.from("orders").delete().eq("id", order.id);
       throw new Error(paymentError.message);
@@ -84,6 +91,7 @@ export const initializeWalletFunding = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existing } = await supabaseAdmin.from("payments").select("reference,paystack_access_code,paystack_authorization_url").eq("idempotency_key", data.idempotencyKey).eq("user_id", context.userId).maybeSingle();
     if (existing?.paystack_authorization_url && existing.paystack_access_code) return { authorizationUrl: existing.paystack_authorization_url, accessCode: existing.paystack_access_code, reference: existing.reference };
+    if(process.env['DATA_PROVIDER_READY']!=='true')throw new Error('Wallet funding is paused until data delivery is activated. No payment has been taken.');
     const reference = `wallet-${crypto.randomUUID()}`;
     const { error } = await supabaseAdmin.from("payments").insert({ reference, user_id: context.userId, customer_email: profile.email, amount_pesewas: data.amountPesewas, purpose: "wallet_funding", idempotency_key: data.idempotencyKey });
     if (error) throw new Error(error.message);
@@ -106,6 +114,7 @@ export const purchaseWithWallet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ bundleId: z.string().uuid(), recipientPhone: phoneSchema, idempotencyKey: idempotencySchema }).parse(data))
   .handler(async ({ data, context }) => {
+    if(process.env['DATA_PROVIDER_READY']!=='true')throw new Error('Data purchases are paused until the delivery provider is activated. Your wallet has not been charged.');
     const reference = `MDL-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const { data: orderId, error } = await context.supabase.rpc("create_wallet_order", { p_bundle_id: data.bundleId, p_recipient_phone: data.recipientPhone, p_reference: reference, p_idempotency_key: data.idempotencyKey });
     if (error) throw new Error(error.message);

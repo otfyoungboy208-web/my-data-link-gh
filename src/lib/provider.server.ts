@@ -1,3 +1,4 @@
+import {isFinalOrder,isConfirmedDelivery,isConfirmedRefund} from './payment-rules';
 import type { Json } from "@/integrations/supabase/types";
 import type { Database } from "@/integrations/supabase/types";
 import { paystack } from "./paystack.server";
@@ -12,29 +13,26 @@ export async function refundOrderInternal(order: OrderRow, reason: string) {
     if (error) throw new Error(error.message);
     return { refunded: true };
   }
-  const { data: payment, error: paymentError } = await supabaseAdmin.from("payments").select("reference,status").eq("order_id", order.id).eq("status", "success").maybeSingle();
-  if (paymentError) throw new Error(paymentError.message);
-  if (!payment) {
-    await supabaseAdmin.from("orders").update({ status: "REFUNDED", payment_status: "refunded", failure_reason: reason }).eq("id", order.id);
-    return { refunded: true };
-  }
+  const {data:payment,error:paymentError}=await supabaseAdmin.from('payments').select('reference,status,refund_id,refund_status').eq('order_id',order.id).eq('status','success').maybeSingle();
+  if(paymentError)throw new Error(paymentError.message);
+  if(!payment)throw new Error('A verified payment is required for refund.');
   try {
-    const refund = await paystack("refund", { method: "POST", body: { transaction: payment.reference } });
-    await supabaseAdmin.from("payments").update({ status: "refunded", gateway_response: refund }).eq("reference", payment.reference);
-    await supabaseAdmin.from("orders").update({ status: "REFUNDED", payment_status: "refunded", failure_reason: reason }).eq("id", order.id);
-    if (order.user_id) await supabaseAdmin.from("notifications").insert({ user_id: order.user_id, title: "Order refunded", message: `The Paystack refund for ${order.reference} has been initiated.`, kind: "payment" });
-    return { refunded: true };
-  } catch (error) {
-    console.error("Paystack refund could not be initiated", error);
-    return { refunded: false };
-  }
+    const refund=payment.refund_id?await paystack(`refund/${encodeURIComponent(payment.refund_id)}`):await paystack('refund',{method:'POST',body:{transaction:payment.reference}});
+    const refundStatus=String(refund['status']??'pending');
+    const refundId=String(refund['id']??payment.refund_id??'');
+    await supabaseAdmin.from('payments').update({refund_id:refundId,refund_status:refundStatus,gateway_response:refund}).eq('reference',payment.reference);
+    if(isConfirmedRefund(refundStatus)){await supabaseAdmin.from('payments').update({status:'refunded'}).eq('reference',payment.reference);await supabaseAdmin.from('orders').update({status:'REFUNDED',payment_status:'refunded',failure_reason:reason}).eq('id',order.id);return {refunded:true};}
+    await supabaseAdmin.from('orders').update({status:'FAILED',failure_reason:`Refund ${refundStatus}: ${reason}`}).eq('id',order.id);
+    return {refunded:true,pending:true};
+  } catch(error){console.error('Refund could not be confirmed',error);return {refunded:false};}
 }
 
 export async function fulfilOrder(orderId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: order, error } = await supabaseAdmin.from("orders").select("*").eq("id", orderId).single();
   if (error) throw new Error(error.message);
-  if (["COMPLETED", "REFUNDED"].includes(order.status)) return { configured: true, status: order.status };
+  if (isFinalOrder(order.status)) return { configured: true, status: order.status };
+  if(order.payment_status!=="success")throw new Error("A verified payment is required for delivery.");
   const [{ data: network }, { data: bundle }] = await Promise.all([
     supabaseAdmin.from("networks").select("slug,name").eq("id", order.network_id).single(),
     supabaseAdmin.from("bundles").select("provider_sku,capacity_mb").eq("id", order.bundle_id).single(),
@@ -55,6 +53,9 @@ export async function fulfilOrder(orderId: string) {
     return { configured: false, status: "PROCESSING" as const };
   }
 
+  const {data:claimed,error:claimError}=await supabaseAdmin.rpc('claim_order_delivery',{p_order_id:orderId});
+  if(claimError)throw new Error(claimError.message);
+  if(!claimed)return {configured:true,status:order.status};
   let responsePayload: Record<string, Json | undefined>;
   let httpStatus = 500;
   try {
@@ -72,8 +73,8 @@ export async function fulfilOrder(orderId: string) {
   }
 
   const rawStatus = String(responsePayload["status"] ?? "").toLowerCase();
-  const completed = responsePayload["success"] === true || ["success", "completed", "complete"].includes(rawStatus);
-  const failed = responsePayload["success"] === false || ["failed", "failure", "rejected"].includes(rawStatus) || httpStatus >= 400;
+  const completed = isConfirmedDelivery(rawStatus);
+  const failed = ["failed", "failure", "rejected"].includes(rawStatus);
   const providerReference = typeof responsePayload["reference"] === "string" ? responsePayload["reference"] : typeof responsePayload["id"] === "string" ? responsePayload["id"] : null;
   await supabaseAdmin.from("provider_transactions").upsert({
     order_id: order.id,
@@ -105,8 +106,9 @@ export async function processProviderUpdate(reference: string, status: string, p
   const { data: order, error } = await supabaseAdmin.from("orders").select("*").eq("reference", reference).maybeSingle();
   if (error) throw new Error(error.message);
   if (!order) return { received: false };
+  if(isFinalOrder(order.status)||order.payment_status!=="success")return {received:true};
   const normalized = status.toLowerCase();
-  const completed = ["success", "completed", "complete"].includes(normalized);
+  const completed = isConfirmedDelivery(normalized);
   const failed = ["failed", "failure", "rejected"].includes(normalized);
   await supabaseAdmin.from("provider_transactions").update({ status: completed ? "completed" : failed ? "failed" : "processing", provider_reference: providerReference, response_payload: payload }).eq("order_id", order.id);
   if (completed) {

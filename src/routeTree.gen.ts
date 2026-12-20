@@ -24,6 +24,7 @@ import { Route as OtpLoginRouteImport } from './routes/otp-login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetRouteImport } from './routes/reset'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrackOrderRouteImport } from './routes/track-order'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
@@ -34,10 +35,11 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedTransactionsRouteImport } from './routes/_authenticated/transactions'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
-import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as BundlesSlugRouteImport } from './routes/bundles/$slug'
 import { Route as NetworksSlugRouteImport } from './routes/networks/$slug'
 import { Route as PaymentCallbackRouteImport } from './routes/payment/callback'
+import { Route as TutorialsHowToLoginRouteImport } from './routes/tutorials/how-to-login'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin/analytics'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin/audit'
@@ -132,6 +134,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -185,9 +192,9 @@ const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
-  id: '/callback',
-  path: '/callback',
-  getParentRoute: () => AuthRoute,
+  id: '/auth_/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const BundlesSlugRoute = BundlesSlugRouteImport.update({
   id: '/bundles/$slug',
@@ -202,6 +209,11 @@ const NetworksSlugRoute = NetworksSlugRouteImport.update({
 const PaymentCallbackRoute = PaymentCallbackRouteImport.update({
   id: '/payment/callback',
   path: '/payment/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TutorialsHowToLoginRoute = TutorialsHowToLoginRouteImport.update({
+  id: '/tutorials/how-to-login',
+  path: '/tutorials/how-to-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
@@ -319,7 +331,7 @@ export interface FileRoutesByFullPath {
   '/SignIn': typeof SignInRoute
   '/SignUp': typeof SignUpRoute
   '/about': typeof AboutRoute
-  '/auth': typeof AuthRouteWithChildren
+  '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
@@ -329,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
@@ -343,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/bundles/$slug': typeof BundlesSlugRoute
   '/networks/$slug': typeof NetworksSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
+  '/tutorials/how-to-login': typeof TutorialsHowToLoginRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/bundles': typeof AuthenticatedAdminBundlesRoute
@@ -368,7 +382,7 @@ export interface FileRoutesByTo {
   '/SignIn': typeof SignInRoute
   '/SignUp': typeof SignUpRoute
   '/about': typeof AboutRoute
-  '/auth': typeof AuthRouteWithChildren
+  '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
@@ -378,6 +392,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -391,6 +406,7 @@ export interface FileRoutesByTo {
   '/bundles/$slug': typeof BundlesSlugRoute
   '/networks/$slug': typeof NetworksSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
+  '/tutorials/how-to-login': typeof TutorialsHowToLoginRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/bundles': typeof AuthenticatedAdminBundlesRoute
@@ -418,7 +434,7 @@ export interface FileRoutesById {
   '/SignIn': typeof SignInRoute
   '/SignUp': typeof SignUpRoute
   '/about': typeof AboutRoute
-  '/auth': typeof AuthRouteWithChildren
+  '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
@@ -428,6 +444,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset': typeof ResetRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
@@ -438,10 +455,11 @@ export interface FileRoutesById {
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/transactions': typeof AuthenticatedTransactionsRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
-  '/auth/callback': typeof AuthCallbackRoute
+  '/auth_/callback': typeof AuthCallbackRoute
   '/bundles/$slug': typeof BundlesSlugRoute
   '/networks/$slug': typeof NetworksSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
+  '/tutorials/how-to-login': typeof TutorialsHowToLoginRoute
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/_authenticated/admin/bundles': typeof AuthenticatedAdminBundlesRoute
@@ -479,6 +497,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset'
     | '/reset-password'
+    | '/sitemap.xml'
     | '/terms'
     | '/track-order'
     | '/admin'
@@ -493,6 +512,7 @@ export interface FileRouteTypes {
     | '/bundles/$slug'
     | '/networks/$slug'
     | '/payment/callback'
+    | '/tutorials/how-to-login'
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/bundles'
@@ -528,6 +548,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset'
     | '/reset-password'
+    | '/sitemap.xml'
     | '/terms'
     | '/track-order'
     | '/dashboard'
@@ -541,6 +562,7 @@ export interface FileRouteTypes {
     | '/bundles/$slug'
     | '/networks/$slug'
     | '/payment/callback'
+    | '/tutorials/how-to-login'
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/bundles'
@@ -577,6 +599,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset'
     | '/reset-password'
+    | '/sitemap.xml'
     | '/terms'
     | '/track-order'
     | '/_authenticated/admin'
@@ -587,10 +610,11 @@ export interface FileRouteTypes {
     | '/_authenticated/support'
     | '/_authenticated/transactions'
     | '/_authenticated/wallet'
-    | '/auth/callback'
+    | '/auth_/callback'
     | '/bundles/$slug'
     | '/networks/$slug'
     | '/payment/callback'
+    | '/tutorials/how-to-login'
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/audit'
     | '/_authenticated/admin/bundles'
@@ -618,7 +642,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   AboutRoute: typeof AboutRoute
-  AuthRoute: typeof AuthRouteWithChildren
+  AuthRoute: typeof AuthRoute
   BuyRoute: typeof BuyRoute
   ContactRoute: typeof ContactRoute
   FaqRoute: typeof FaqRoute
@@ -628,11 +652,14 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetRoute: typeof ResetRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TrackOrderRoute: typeof TrackOrderRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   BundlesSlugRoute: typeof BundlesSlugRoute
   NetworksSlugRoute: typeof NetworksSlugRoute
   PaymentCallbackRoute: typeof PaymentCallbackRoute
+  TutorialsHowToLoginRoute: typeof TutorialsHowToLoginRoute
   ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
   ApiPublicProviderWebhookRoute: typeof ApiPublicProviderWebhookRoute
 }
@@ -744,6 +771,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -814,12 +848,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWalletRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/auth/callback': {
-      id: '/auth/callback'
-      path: '/callback'
+    '/auth_/callback': {
+      id: '/auth_/callback'
+      path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
-      parentRoute: typeof AuthRoute
+      parentRoute: typeof rootRouteImport
     }
     '/bundles/$slug': {
       id: '/bundles/$slug'
@@ -840,6 +874,13 @@ declare module '@tanstack/react-router' {
       path: '/payment/callback'
       fullPath: '/payment/callback'
       preLoaderRoute: typeof PaymentCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tutorials/how-to-login': {
+      id: '/tutorials/how-to-login'
+      path: '/tutorials/how-to-login'
+      fullPath: '/tutorials/how-to-login'
+      preLoaderRoute: typeof TutorialsHowToLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -1049,23 +1090,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-interface AuthRouteChildren {
-  AuthCallbackRoute: typeof AuthCallbackRoute
-}
-
-const AuthRouteChildren: AuthRouteChildren = {
-  AuthCallbackRoute: AuthCallbackRoute,
-}
-
-const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   AboutRoute: AboutRoute,
-  AuthRoute: AuthRouteWithChildren,
+  AuthRoute: AuthRoute,
   BuyRoute: BuyRoute,
   ContactRoute: ContactRoute,
   FaqRoute: FaqRoute,
@@ -1075,11 +1106,14 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetRoute: ResetRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TrackOrderRoute: TrackOrderRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   BundlesSlugRoute: BundlesSlugRoute,
   NetworksSlugRoute: NetworksSlugRoute,
   PaymentCallbackRoute: PaymentCallbackRoute,
+  TutorialsHowToLoginRoute: TutorialsHowToLoginRoute,
   ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
   ApiPublicProviderWebhookRoute: ApiPublicProviderWebhookRoute,
 }

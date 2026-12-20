@@ -1,0 +1,4 @@
+import {createFileRoute,Link} from '@tanstack/react-router';
+import {InfoPage} from '@/components/info-page';
+import {pageMeta} from '@/lib/seo';
+export const Route=createFileRoute('/tutorials/how-to-login')({head:()=>({meta:pageMeta('How to Sign In | My Data Link GH','A simple guide to secure account access.')}),component:()=> <InfoPage title="How to sign in" intro="Get back to your account safely."><ol className="list-decimal space-y-4 pl-5"><li>Open Sign in and enter the email and password used to register.</li><li>If your account is new, confirm the email link before signing in.</li><li>You can also use Continue with Google or Continue with Lovable.</li><li>Forgot your password? Request a recovery link, open it from your inbox and choose a new password.</li><li>After signing in, your dashboard shows your wallet, orders and support messages.</li></ol><Link to="/SignIn" className="font-bold underline">Go to sign in →</Link></InfoPage>});

@@ -1,6 +1,5 @@
 import type { Json } from "@/integrations/supabase/types";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/paystack";
-const DEV_URL = "https://project--520a6f94-46fa-40d6-8391-7b17f8500b1e-dev.lovable.app";
 const PUBLISHED_URL = "https://project--520a6f94-46fa-40d6-8391-7b17f8500b1e.lovable.app";
 const APP_HOSTS: string[] = [];
 
@@ -39,6 +38,6 @@ export function returnOrigin(browserOrigin: string): string {
   const publishedHost = new URL(PUBLISHED_URL).hostname;
   const appDomain = publishedHost.split(".").slice(1).join(".").replaceAll(".", "\\.");
   const previewHost = new RegExp(`^id-preview(-[a-z0-9]+)?--${projectId}(\\.[a-z0-9-]+)?\\.${appDomain}$`);
-  const ownHost = (projectId !== "" && previewHost.test(hostname)) || hostname === publishedHost || hostname === new URL(DEV_URL).hostname || APP_HOSTS.includes(hostname);
+  const ownHost = (projectId !== "" && previewHost.test(hostname)) || hostname === publishedHost || APP_HOSTS.includes(hostname);
   return protocol === "https:" && ownHost ? origin : PUBLISHED_URL;
 }

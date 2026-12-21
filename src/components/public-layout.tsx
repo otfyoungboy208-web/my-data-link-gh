@@ -1,3 +1,5 @@
+import {useQuery} from '@tanstack/react-query';
+import {getCommerceAvailability} from '@/lib/catalogue.functions';
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Headphones, Menu, UserRound, X } from "lucide-react";
@@ -15,6 +17,7 @@ const navigation = [
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const availability=useQuery({queryKey:['commerce'],queryFn:()=>getCommerceAvailability(),staleTime:30000});
   const { user, loading } = useAuth();
   return (
     <div className="min-h-screen bg-background">
@@ -37,7 +40,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           </div>
         </nav>}
       </header>
-      {children}
+      {availability.data?.enabled===false&&<div className="border-b bg-accent px-4 py-3 text-center text-xs font-semibold">Purchases are temporarily paused while delivery is activated. You can browse bundles and manage your account.</div>}{children}
       <footer className="mt-20 bg-navy text-navy-foreground">
         <div className="page-container grid gap-10 py-12 md:grid-cols-[1.5fr_1fr_1fr]">
           <div><div className="inline-flex rounded-xl bg-card px-3 py-1"><Logo compact /></div><p className="mt-4 max-w-sm text-sm leading-6 text-navy-foreground/70">Your Trusted Data Marketplace. Affordable MTN, Telecel and AirtelTigo bundles with secure payment and clear order tracking.</p></div>

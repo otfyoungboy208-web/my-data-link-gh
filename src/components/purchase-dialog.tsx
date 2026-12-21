@@ -1,3 +1,4 @@
+import {verifyRecipient} from '@/lib/provider.functions';
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -41,6 +42,8 @@ export function PurchaseDialog({ bundle, network, open, onOpenChange }: { bundle
   const orderReference = useRef<string | undefined>(undefined);
   const resolvedEmail = email || user?.email || "";
 
+  const verifyNumber=useServerFn(verifyRecipient);
+  const numberCheck=useMutation({mutationFn:()=>verifyNumber({data:{phone}}),onSuccess:r=>toast.info(r.message),onError:e=>toast.error(e.message)});
   const mutation = useMutation({
     mutationFn: async () => {
       const parsed = checkoutSchema.parse({ phone, email: resolvedEmail });
@@ -91,7 +94,7 @@ export function PurchaseDialog({ bundle, network, open, onOpenChange }: { bundle
             <p className="rounded-xl bg-accent p-3 text-left text-sm text-accent-foreground">Deliveries usually take 10 minutes to 24 hours. Confirm the recipient number carefully.</p>
           </DialogHeader>
           <form className="grid gap-5 pt-2" onSubmit={(event) => { event.preventDefault(); mutation.mutate(); }}>
-            <div className="grid gap-2"><Label htmlFor={`phone-${bundle.id}`}>Recipient phone number</Label><Input id={`phone-${bundle.id}`} inputMode="numeric" autoComplete="tel" placeholder="024 000 0000" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, ""))} required /><p className="text-xs text-muted-foreground">Enter 10 digits, for example 0241234567.</p></div>
+            <div className="grid gap-2"><Label htmlFor={`phone-${bundle.id}`}>Recipient phone number</Label><Input id={`phone-${bundle.id}`} inputMode="numeric" autoComplete="tel" placeholder="024 000 0000" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, ""))} required /><p className="text-xs text-muted-foreground">Enter 10 digits, for example 0241234567.</p>{network.toLowerCase()==='mtn'&&<Button type="button" variant="outline" size="sm" disabled={numberCheck.isPending||phone.length!==10} onClick={()=>numberCheck.mutate()}>{numberCheck.isPending?'Checking number…':'Verify MTN number'}</Button>}</div>
             <div className="grid gap-2"><Label htmlFor={`email-${bundle.id}`}>Email for receipt and tracking</Label><Input id={`email-${bundle.id}`} type="email" autoComplete="email" placeholder="you@example.com" value={resolvedEmail} onChange={(event) => setEmail(event.target.value)} disabled={Boolean(user?.email)} required /></div>
             <fieldset><legend className="mb-2 text-sm font-medium">Payment method</legend><div className="grid grid-cols-2 gap-2">
               <button type="button" className={`rounded-xl border p-3 text-left text-sm font-semibold transition-colors ${method === "paystack" ? "border-primary bg-accent" : "bg-card hover:bg-muted"}`} onClick={() => setMethod("paystack")}><LockKeyhole className="mb-2 h-5 w-5" />Paystack<span className="mt-1 block text-xs font-normal text-muted-foreground">MoMo or card</span></button>

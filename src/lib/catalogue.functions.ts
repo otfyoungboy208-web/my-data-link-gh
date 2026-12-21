@@ -34,3 +34,5 @@ export const getRequestOrigin = createServerFn({ method: "GET" }).handler(() => 
   const sandboxHost = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
   return sandboxHost ? `https://${sandboxHost}` : url.origin;
 });
+
+export const getCommerceAvailability=createServerFn({method:'GET'}).handler(async()=>{const client=createPublicSupabase();const {data,error}=await client.from('commerce_configuration').select('enabled').eq('id',true).single();if(error)throw new Error(error.message);return {enabled:data.enabled};});

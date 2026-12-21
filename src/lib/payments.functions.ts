@@ -1,3 +1,5 @@
+import { requireCommerceReady,dataMart,object } from './datamart.server';
+import { providerNetwork,providerCapacity } from './datamart-rules';
 import { getRequest } from '@tanstack/react-start/server';
 import { createPublicSupabase } from './public-supabase.server';
 import { createServerFn } from "@tanstack/react-start";
@@ -21,7 +23,7 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
   }).parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    if(process.env['DATA_PROVIDER_READY']!=='true')throw new Error('Data purchases are paused while the delivery provider is being activated. No payment has been taken.');
+    await requireCommerceReady();
     const token=getRequest().headers.get('authorization')?.replace(/^Bearer /,'');
     let userId:string|null=null;
     let email=data.customerEmail.trim().toLowerCase();
@@ -40,6 +42,10 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
     }
     const { data: bundle, error: bundleError } = await supabaseAdmin.from("bundles").select("id,network_id,name,size_label,price_pesewas").eq("id", data.bundleId).eq("active", true).single();
     if (bundleError || !bundle) throw new Error("This bundle is no longer available");
+    const {data:network}=await supabaseAdmin.from('networks').select('slug,active').eq('id',bundle.network_id).single();if(!network?.active)throw new Error('This network is unavailable.');
+    const {data:capacity}=await supabaseAdmin.from('bundles').select('capacity_mb').eq('id',bundle.id).single();
+    if(network.slug==='mtn'){const verification=await dataMart('verify-number',{method:'POST',body:{phoneNumber:data.recipientPhone}});const info=object(verification['data']);if(info['servable']!==true&&Number(providerCapacity(capacity?.capacity_mb??0))>1)throw new Error(String(info['message']??'Verify and activate this number first.'));}
+    const providerBalance=await dataMart('balance');const packages=await dataMart(`data-packages?network=${providerNetwork(network.slug)}`);const available=object(packages['data'])[providerNetwork(network.slug)];const packageRow=Array.isArray(available)?available.map(object).find(p=>Number(p['capacity'])===Number(providerCapacity(capacity?.capacity_mb??0))):undefined;if(!packageRow)throw new Error('This bundle is not available from the provider.');if(Number(object(providerBalance['data'])['balance'])<Number(packageRow['price']))throw new Error('Delivery is temporarily unavailable. Please contact support; no payment has been taken.');
     const orderReference = `MDL-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const { data: order, error: orderError } = await supabaseAdmin.from("orders").insert({
       reference: orderReference,
@@ -91,7 +97,7 @@ export const initializeWalletFunding = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existing } = await supabaseAdmin.from("payments").select("reference,paystack_access_code,paystack_authorization_url").eq("idempotency_key", data.idempotencyKey).eq("user_id", context.userId).maybeSingle();
     if (existing?.paystack_authorization_url && existing.paystack_access_code) return { authorizationUrl: existing.paystack_authorization_url, accessCode: existing.paystack_access_code, reference: existing.reference };
-    if(process.env['DATA_PROVIDER_READY']!=='true')throw new Error('Wallet funding is paused until data delivery is activated. No payment has been taken.');
+    await requireCommerceReady();
     const reference = `wallet-${crypto.randomUUID()}`;
     const { error } = await supabaseAdmin.from("payments").insert({ reference, user_id: context.userId, customer_email: profile.email, amount_pesewas: data.amountPesewas, purpose: "wallet_funding", idempotency_key: data.idempotencyKey });
     if (error) throw new Error(error.message);
@@ -114,7 +120,7 @@ export const purchaseWithWallet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ bundleId: z.string().uuid(), recipientPhone: phoneSchema, idempotencyKey: idempotencySchema }).parse(data))
   .handler(async ({ data, context }) => {
-    if(process.env['DATA_PROVIDER_READY']!=='true')throw new Error('Data purchases are paused until the delivery provider is activated. Your wallet has not been charged.');
+    await requireCommerceReady();
     const reference = `MDL-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const { data: orderId, error } = await context.supabase.rpc("create_wallet_order", { p_bundle_id: data.bundleId, p_recipient_phone: data.recipientPhone, p_reference: reference, p_idempotency_key: data.idempotencyKey });
     if (error) throw new Error(error.message);

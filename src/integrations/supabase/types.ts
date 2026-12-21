@@ -122,6 +122,25 @@ export type Database = {
           },
         ]
       }
+      commerce_configuration: {
+        Row: {
+          enabled: boolean
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contact_submissions: {
         Row: {
           created_at: string
@@ -242,8 +261,11 @@ export type Database = {
           network_id: string
           payment_method: string
           payment_status: Database["public"]["Enums"]["payment_status"]
+          provider_batch_key: string | null
+          provider_checked_at: string | null
           provider_reference: string | null
           provider_response: NonNullable<Json>
+          provider_status: string | null
           recipient_phone: string
           reference: string
           status: Database["public"]["Enums"]["order_status"]
@@ -266,8 +288,11 @@ export type Database = {
           network_id: string
           payment_method: string
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          provider_batch_key?: string | null
+          provider_checked_at?: string | null
           provider_reference?: string | null
           provider_response?: NonNullable<Json>
+          provider_status?: string | null
           recipient_phone: string
           reference: string
           status?: Database["public"]["Enums"]["order_status"]
@@ -289,8 +314,11 @@ export type Database = {
           network_id?: string
           payment_method?: string
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          provider_batch_key?: string | null
+          provider_checked_at?: string | null
           provider_reference?: string | null
           provider_response?: NonNullable<Json>
+          provider_status?: string | null
           recipient_phone?: string
           reference?: string
           status?: Database["public"]["Enums"]["order_status"]
@@ -335,6 +363,7 @@ export type Database = {
           paystack_authorization_url: string | null
           purpose: string
           reference: string
+          refund_claimed_at: string | null
           refund_id: string | null
           refund_status: string | null
           status: Database["public"]["Enums"]["payment_status"]
@@ -356,6 +385,7 @@ export type Database = {
           paystack_authorization_url?: string | null
           purpose: string
           reference: string
+          refund_claimed_at?: string | null
           refund_id?: string | null
           refund_status?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
@@ -376,6 +406,7 @@ export type Database = {
           paystack_authorization_url?: string | null
           purpose?: string
           reference?: string
+          refund_claimed_at?: string | null
           refund_id?: string | null
           refund_status?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
@@ -772,7 +803,12 @@ export type Database = {
         }
         Returns: string
       }
+      claim_bulk_delivery: {
+        Args: { p_batch_key: string; p_ids: string[] }
+        Returns: boolean
+      }
       claim_order_delivery: { Args: { p_order_id: string }; Returns: boolean }
+      claim_paystack_refund: { Args: { p_reference: string }; Returns: boolean }
       confirm_paystack_payment: {
         Args: {
           p_gateway_response: Json

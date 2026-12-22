@@ -1,17 +1,12 @@
-# My Data Link GH
+# My Data Link GH — current work
 
-- [ ] Inspect accessible reference pages and record the customer journey
-- [ ] Establish original My Data Link GH branding, logo, and responsive design system
-- [ ] Create the independent database, security policies, roles, and seed catalogue
-- [ ] Build public marketplace, network and bundle pages, content pages, and SEO
-- [ ] Build registration, sign-in, recovery, sign-out, and protected customer routes
-- [ ] Build customer overview, profile, wallet, orders, transactions, and notifications
-- [ ] Build direct Paystack checkout, wallet funding, verification, and webhook handling
-- [ ] Build provider-ready order fulfilment with explicit unconfigured and failure states
-- [ ] Build admin analytics, customers, orders, payments, wallets, catalogue, support, settings, and audit tools
-- [ ] Grant the first admin role automatically when the user's chosen email is verified
-- [ ] Build contact and support tickets with stored messages and owner notification
-- [ ] Test key business rules, desktop and mobile journeys, security, and production build
-- [ ] Register the Paystack webhook on the stable development address and document production activation
-
-- [ ] Integrate DataMart GH official authentication, number verification, purchases, order status, cancellation and delivery tracking; activate only with verified credentials
+- [x] Independent Lovable Cloud records, authentication, verified administrator role and wallet safeguards
+- [x] Branded public marketplace, network and bundle pages, account screens, contact, FAQ, legal drafts and SEO
+- [x] Customer overview, profile, wallet, orders, payment history, notifications and support conversations
+- [x] Separate authorised administration for customers, orders, payments, wallets, catalogue, support, settings and activity logs
+- [x] Server-verified Paystack checkout and funding, refund read-back and registered payment webhook
+- [x] Official DataMart GH adapter: authentication, MTN checks, purchases, bulk requests, status, cancellation, live tracker and signed webhook receiver
+- [x] Non-charging provider credentials/catalogue/tracker checks, customer/admin desktop and phone checks, contact storage/email check and business-rule tests
+- [ ] Live transaction, delivery, cancellation, bulk fulfilment and refund tests — waiting for sufficient DataMart GH wallet funds and confirmed provider webhook registration; no live money was spent
+- [ ] Final catalogue, contact details, delivery commitments and legal approval — waiting for the owner’s real business details
+- [ ] Published receiver registration and deployment verification — waiting for publication; Netlify deployment is not configured or verified

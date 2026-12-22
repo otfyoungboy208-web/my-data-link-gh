@@ -17,7 +17,7 @@ export const Route = createFileRoute("/")({
     const [, origin] = await Promise.all([context.queryClient.ensureQueryData(catalogueQueryOptions), getRequestOrigin()]);
     return { origin };
   },
-  head: ({ loaderData }) => ({ meta: pageMeta("My Data Link GH — Your Trusted Data Marketplace", description, loaderData ? `${loaderData.origin}/og-image.png` : undefined), links: [{ rel: "canonical", href: loaderData?.origin ?? "/" }] }),
+  head: ({ loaderData }) => ({ meta: pageMeta("My Data Link GH — Your Trusted Data Marketplace", description, loaderData ? `${loaderData.origin}/og-image.png` : undefined), links: [{ rel: "canonical", href: "/" }] }),
   errorComponent: PageError, notFoundComponent: PageNotFound,
   component: HomePage,
 });

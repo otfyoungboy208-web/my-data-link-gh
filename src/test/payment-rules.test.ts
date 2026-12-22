@@ -1,6 +1,7 @@
 import {providerNetwork,providerCapacity,mapProviderStatus,canCancelProviderOrder} from '@/lib/datamart-rules';
 import {describe,it,expect} from 'vitest';
 import {isVerifiedPayment,isFinalOrder,isConfirmedDelivery,isConfirmedRefund} from '@/lib/payment-rules';
+import {returnOrigin} from '@/lib/paystack.server';
 describe('Payment and delivery safeguards',()=>{
  it('only verifies successful payments with the exact amount and GHS currency',()=>{const payment={amount_pesewas:409,currency:'GHS'};expect(isVerifiedPayment({status:'success',amount:409,currency:'GHS'},payment)).toBe(true);expect(isVerifiedPayment({status:'success',amount:408,currency:'GHS'},payment)).toBe(false);expect(isVerifiedPayment({status:'success',amount:409,currency:'NGN'},payment)).toBe(false);expect(isVerifiedPayment({status:'abandoned',amount:409,currency:'GHS'},payment)).toBe(false);});
  it('keeps completed and refunded orders final',()=>{expect(isFinalOrder('COMPLETED')).toBe(true);expect(isFinalOrder('REFUNDED')).toBe(true);expect(isFinalOrder('PROCESSING')).toBe(false);});
@@ -13,4 +14,10 @@ describe('DataMart GH documented mappings',()=>{
  it('sends capacity in GB rather than MB',()=>{expect(providerCapacity(1024)).toBe('1');expect(providerCapacity(5120)).toBe('5');});
  it('waiting and queued purchases remain processing, not delivered',()=>{expect(mapProviderStatus('waiting')).toBe('PROCESSING');expect(mapProviderStatus('queued')).toBe('PROCESSING');expect(mapProviderStatus('completed')).toBe('COMPLETED');expect(mapProviderStatus('failed')).toBe('FAILED');});
  it('allows cancellation only before delivery starts',()=>{expect(canCancelProviderOrder('pending')).toBe(true);expect(canCancelProviderOrder('waiting')).toBe(true);expect(canCancelProviderOrder('processing')).toBe(false);expect(canCancelProviderOrder('completed')).toBe(false);});
+});
+
+describe('Production payment returns',()=>{
+ it('returns Vercel customers to the official production domain',()=>{expect(returnOrigin('https://mydatalinkgh.vercel.app')).toBe('https://mydatalinkgh.vercel.app');});
+ it('keeps preview checkout on the same preview host',()=>{const origin='https://id-preview--520a6f94-46fa-40d6-8391-7b17f8500b1e.lovable.app';expect(returnOrigin(origin)).toBe(origin);});
+ it('rejects outside and insecure return addresses',()=>{expect(returnOrigin('https://example.com')).toBe('https://mydatalinkgh.vercel.app');expect(returnOrigin('http://mydatalinkgh.vercel.app')).toBe('https://mydatalinkgh.vercel.app');});
 });

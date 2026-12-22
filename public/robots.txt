@@ -9,4 +9,4 @@ Disallow: /profile
 Disallow: /support
 Disallow: /notifications
 Disallow: /payment
-Sitemap: https://project--520a6f94-46fa-40d6-8391-7b17f8500b1e.lovable.app/sitemap.xml
+Sitemap: https://mydatalinkgh.vercel.app/sitemap.xml

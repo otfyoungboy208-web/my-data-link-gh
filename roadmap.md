@@ -9,4 +9,5 @@
 - [x] Non-charging provider credentials/catalogue/tracker checks, customer/admin desktop and phone checks, contact storage/email check and business-rule tests
 - [ ] Live transaction, delivery, cancellation, bulk fulfilment and refund tests — waiting for sufficient DataMart GH wallet funds and confirmed provider webhook registration; no live money was spent
 - [ ] Final catalogue, contact details, delivery commitments and legal approval — waiting for the owner’s real business details
-- [ ] Published receiver registration and deployment verification — waiting for publication; Netlify deployment is not configured or verified
+- [ ] Correct GitHub → Vercel deployment and production verification — waiting for this project’s Git sync, Vercel server environment, and authentication return addresses; the Vercel domain currently serves an older application
+- [ ] Production Paystack receiver registration — add the Vercel receiver after the correct application is deployed

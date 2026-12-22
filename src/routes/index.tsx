@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { catalogueQueryOptions } from "@/lib/queries";
 import { getRequestOrigin } from "@/lib/catalogue.functions";
 import { pageMeta } from "@/lib/seo";
+import { productionUrl } from "@/lib/site";
 
 const description = "Buy affordable MTN, Telecel and AirtelTigo data bundles in Ghana. Pay directly with Paystack or use your wallet, with clear order tracking.";
 
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/")({
     const [, origin] = await Promise.all([context.queryClient.ensureQueryData(catalogueQueryOptions), getRequestOrigin()]);
     return { origin };
   },
-  head: ({ loaderData }) => ({ meta: pageMeta("My Data Link GH — Your Trusted Data Marketplace", description, loaderData ? `${loaderData.origin}/og-image.png` : undefined), links: [{ rel: "canonical", href: "/" }] }),
+  head: ({ loaderData }) => ({ meta: [...pageMeta("My Data Link GH — Your Trusted Data Marketplace", description, loaderData ? `${loaderData.origin}/og-image.png` : undefined), { property: "og:url", content: productionUrl() }], links: [{ rel: "canonical", href: productionUrl() }] }),
   errorComponent: PageError, notFoundComponent: PageNotFound,
   component: HomePage,
 });

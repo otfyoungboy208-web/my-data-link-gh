@@ -35,4 +35,4 @@ use the editor.
 - Put privileged operations in `src/lib/*.functions.ts` and helpers in `*.server.ts`; every admin action re-checks `has_role` before using the privileged client.
 - Store money as integer pesewas and convert to GHS only for display; all wallet movements go through atomic database functions with unique references.
 - Use the official DataMart GH developer API through server-only credentials; map network IDs and capacity units explicitly, send stable idempotency keys, and read order status back before declaring delivery complete.
-
+- Treat https://mydatalinkgh.vercel.app as the fixed production origin and Vercel as the production host; keep preview-only hosts out of production callbacks and public URLs so deployments do not send customers to temporary addresses.

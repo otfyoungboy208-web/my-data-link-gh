@@ -37,7 +37,7 @@ export function returnOrigin(browserOrigin: string): string {
   const { protocol, hostname, origin } = new URL(browserOrigin);
   const projectId = process.env["__LOVABLE_PROJECT_ID"] ?? "520a6f94-46fa-40d6-8391-7b17f8500b1e";
   const productionHost = new URL(PUBLISHED_URL).hostname;
-  const previewHost = new RegExp(`^id-preview(-[a-z0-9]+)?--${projectId}(\.[a-z0-9-]+)?\.lovable\.app$`);
+  const previewHost = new RegExp(`^id-preview(-[a-z0-9]+)?--${projectId}(\\.[a-z0-9-]+)?\\.lovable\\.app$`);
   const lovablePublishedHost = projectId ? `project--${projectId}.lovable.app` : "";
   const ownHost =
     (projectId !== "" && previewHost.test(hostname)) ||

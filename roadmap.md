@@ -9,5 +9,6 @@
 - [x] Non-charging provider credentials/catalogue/tracker checks, customer/admin desktop and phone checks, contact storage/email check and business-rule tests
 - [ ] Live transaction, delivery, cancellation, bulk fulfilment and refund tests — waiting for sufficient DataMart GH wallet funds and confirmed provider webhook registration; no live money was spent
 - [ ] Final catalogue, contact details, delivery commitments and legal approval — waiting for the owner’s real business details
+- [x] Vercel full-stack build, public configuration fallback, fixed production payment/crawling URLs, 12 tests and built-server catalogue checks
 - [ ] Correct GitHub → Vercel deployment and production verification — waiting for this project’s Git sync, Vercel server environment, and authentication return addresses; the Vercel domain currently serves an older application
 - [ ] Production Paystack receiver registration — add the Vercel receiver after the correct application is deployed

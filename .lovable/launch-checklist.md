@@ -8,7 +8,7 @@
 - Terms and privacy copy are drafts requiring the owner's legal/business review. Real contact phone, support address, company identity and retention period have not been supplied.
 - Verify a real GHS Paystack transaction, duplicate verification, wallet credit, direct order, failed delivery and refund after provider activation. No real money was spent during automated checks.
 - Paystack webhook registration uses the stable development receiver. Add the published receiver after publishing. Custom domains must be added to allowed payment return hosts.
-- The supported hosting target is Lovable's TanStack Start runtime. Netlify deployment has not been configured or verified; a compatible Netlify server deployment would need separate runtime validation, not a static-site upload.
+- Production hosting is Vercel at https://mydatalinkgh.vercel.app. The full-stack Nitro Vercel preset and Node.js 22 are configured; see vercel-setup.md for Git sync, environment and managed credential blockers. The supplied domain currently serves another application; production deployment of this project is not yet verified.
 - Confirm backup/export settings in Lovable Cloud before launch. No scheduled backup job or backend rate limiter was invented.
 
 - Configure the DataMart webhook receiver in its API documentation page using the stable development URL. The supplied webhook secret is saved, but registration in DataMart was not independently confirmed.

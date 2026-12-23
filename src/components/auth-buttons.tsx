@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 
@@ -10,10 +9,10 @@ function GoogleLogo() {
 }
 
 export function SocialSignInButtons() {
-  const [pending, setPending] = useState<"google" | "lovable" | null>(null);
+  const [pending, setPending] = useState<"google" | null>(null);
   const navigate = useNavigate();
 
-  async function signIn(provider: "google" | "lovable") {
+  async function signIn(provider: "google") {
     setPending(provider);
     const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
     if (result.error) {
@@ -30,9 +29,6 @@ export function SocialSignInButtons() {
     <div className="grid gap-3">
       <Button type="button" variant="outline" className="h-12 w-full border-[#747775] bg-[#FFFFFF] font-medium text-[#1F1F1F] hover:bg-[#F2F2F2]" disabled={pending !== null} onClick={() => signIn("google")}>
         <GoogleLogo />{pending === "google" ? "Connecting…" : "Continue with Google"}
-      </Button>
-      <Button type="button" variant="outline" className="h-12 w-full" disabled={pending !== null} onClick={() => signIn("lovable")}>
-        <LovableMark className="h-[18px] w-[18px]" />{pending === "lovable" ? "Connecting…" : "Continue with Lovable"}
       </Button>
     </div>
   );

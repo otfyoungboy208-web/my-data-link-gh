@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { lovable } from "@/integrations/lovable";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 function GoogleLogo() {
@@ -10,19 +9,18 @@ function GoogleLogo() {
 
 export function SocialSignInButtons() {
   const [pending, setPending] = useState<"google" | null>(null);
-  const navigate = useNavigate();
 
   async function signIn(provider: "google") {
     setPending(provider);
-    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
-    if (result.error) {
-      toast.error("Sign-in could not be started", { description: result.error.message });
+    // Google sign-in runs through this site's own Supabase project and returns to /auth/callback.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error) {
+      toast.error("Sign-in could not be started", { description: error.message });
       setPending(null);
-      return;
     }
-    if (result.redirected) return;
-    setPending(null);
-    navigate({ to: "/dashboard" });
   }
 
   return (

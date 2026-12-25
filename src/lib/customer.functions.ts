@@ -25,3 +25,15 @@ export const getCustomerRecords = createServerFn({method:'GET'}).middleware([req
 export const saveProfile = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({fullName:z.string().trim().min(2).max(120),phone:z.string().regex(/^0\d{9}$/),orderUpdates:z.boolean(),marketing:z.boolean()}).parse(d)).handler(async ({data,context}) => {const {error}=await context.supabase.from('profiles').update({full_name:data.fullName,phone:data.phone,preferences:{orderUpdates:data.orderUpdates,marketing:data.marketing}}).eq('id',context.userId);if(error)throw new Error(error.code==='23505'?'This phone is already registered.':error.message);return {ok:true};});
 export const markNotification = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({id:z.string().uuid()}).parse(d)).handler(async ({data,context}) => {const {error}=await context.supabase.from('notifications').update({read_at:new Date().toISOString()}).eq('id',data.id).eq('user_id',context.userId);if(error)throw new Error(error.message);return {ok:true};});
 export const getCustomerOrder = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({id:z.string().uuid()}).parse(d)).handler(async ({data,context})=>{const {data:order,error}=await context.supabase.from('orders').select('*').eq('id',data.id).eq('user_id',context.userId).maybeSingle();if(error)throw new Error(error.message);return order;});
+// Read-only figures for the customer dashboard, taken from the signed-in customer's own orders.
+export const getCustomerDashboardStats = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
+  const { summariseOrders } = await import('./dashboard-stats');
+  const rows: Array<{amount_pesewas:number;bundle_size:string;status:string;payment_status:string;created_at:string}> = [];
+  for (let offset = 0; offset < 20000; offset += 1000) {
+    const {data,error} = await context.supabase.from('orders').select('amount_pesewas,bundle_size,status,payment_status,created_at').eq('user_id',context.userId).order('created_at',{ascending:false}).order('id').range(offset,offset+999);
+    if (error) throw new Error(error.message);
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  return summariseOrders(rows, new Date());
+});

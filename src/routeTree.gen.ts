@@ -19,6 +19,7 @@ import { Route as BuyRouteImport } from './routes/buy'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as HomeRouteImport } from './routes/home'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as OtpLoginRouteImport } from './routes/otp-login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -108,6 +109,11 @@ const FaqRoute = FaqRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomeRoute = HomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -342,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/home': typeof HomeRoute
   '/marketplace': typeof MarketplaceRoute
   '/otp-login': typeof OtpLoginRoute
   '/privacy': typeof PrivacyRoute
@@ -394,6 +401,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/home': typeof HomeRoute
   '/marketplace': typeof MarketplaceRoute
   '/otp-login': typeof OtpLoginRoute
   '/privacy': typeof PrivacyRoute
@@ -447,6 +455,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/home': typeof HomeRoute
   '/marketplace': typeof MarketplaceRoute
   '/otp-login': typeof OtpLoginRoute
   '/privacy': typeof PrivacyRoute
@@ -501,6 +510,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/forgot-password'
+    | '/home'
     | '/marketplace'
     | '/otp-login'
     | '/privacy'
@@ -553,6 +563,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/forgot-password'
+    | '/home'
     | '/marketplace'
     | '/otp-login'
     | '/privacy'
@@ -605,6 +616,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/forgot-password'
+    | '/home'
     | '/marketplace'
     | '/otp-login'
     | '/privacy'
@@ -659,6 +671,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   FaqRoute: typeof FaqRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  HomeRoute: typeof HomeRoute
   MarketplaceRoute: typeof MarketplaceRoute
   OtpLoginRoute: typeof OtpLoginRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -747,6 +760,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/home': {
+      id: '/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/marketplace': {
@@ -1121,6 +1141,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   FaqRoute: FaqRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  HomeRoute: HomeRoute,
   MarketplaceRoute: MarketplaceRoute,
   OtpLoginRoute: OtpLoginRoute,
   PrivacyRoute: PrivacyRoute,

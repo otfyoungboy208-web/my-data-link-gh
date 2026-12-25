@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthContext } from "@/hooks/auth-context";
+import { rememberVisit } from "@/lib/entry";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 
@@ -95,6 +96,7 @@ function RootComponent() {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (!["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) return;
       setUser(session?.user ?? null);
+      if (session?.user) rememberVisit();
       setLoading(false);
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();

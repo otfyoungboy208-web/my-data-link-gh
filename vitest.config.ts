@@ -11,6 +11,10 @@ export default defineConfig({
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
   },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: [
+      // Tests use an in-memory stand-in instead of the privileged database client.
+      { find: "@/integrations/supabase/client.server", replacement: path.resolve(__dirname, "./src/test/fake-supabase.ts") },
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+    ],
   },
 });

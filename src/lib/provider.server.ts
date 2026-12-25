@@ -1,8 +1,8 @@
 import type {Database} from '@/integrations/supabase/types';
 import {paystack} from './paystack.server';
 import {isFinalOrder,isConfirmedRefund} from './payment-rules';
-import {dataMart,object,type ProviderObject} from './datamart.server';
-import {providerNetwork,providerCapacity,mapProviderStatus,canCancelProviderOrder} from './datamart-rules';
+import {dataMart,object,DataMartError,type ProviderObject} from './datamart.server';
+import {providerNetwork,providerCapacity,mapProviderStatus,canCancelProviderOrder,classifyProviderFailure,nextDeliveryStep} from './datamart-rules';
 type OrderRow=Database['public']['Tables']['orders']['Row'];
 export async function refundOrderInternal(order: OrderRow, reason: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -47,30 +47,101 @@ export async function refreshProviderOrder(orderId:string){
  const {data:order,error}=await supabaseAdmin.from('orders').select('*').eq('id',orderId).single();if(error)throw new Error(error.message);
  if(isFinalOrder(order.status))return {status:order.status};if(order.payment_status!=='success')throw new Error('A verified payment is required.');
  if(!order.provider_reference)return {status:order.status,providerStatus:order.provider_status??'not_submitted'};
- const result=await dataMart(`order-status/${encodeURIComponent(order.provider_reference)}`);
+ const result=await dataMart(`order-status/${encodeURIComponent(order.provider_reference)}`,{retries:1});
  return applyProviderResult(order,result);
 }
-export async function fulfilOrder(orderId:string){
+async function readAttempts(orderId:string){
+ const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+ const {data}=await supabaseAdmin.from('provider_transactions').select('response_payload').eq('idempotency_key',`datamart-${orderId}`).maybeSingle();
+ const attempts=Number(object(data?.response_payload)['attempts']??0);
+ return Number.isFinite(attempts)&&attempts>0?attempts:0;
+}
+/**
+ * Sends one delivery request. The caller must already hold the exclusive right to submit this order
+ * (the atomic delivery claim, or the retry_safe → resubmitting switch), so two requests never race.
+ * The same reference and idempotency key are sent on every attempt.
+ */
+async function submitToProvider(order:OrderRow){
+ const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+ const orderId=order.id;
+ const [{data:network,error:ne},{data:bundle,error:be}]=await Promise.all([supabaseAdmin.from('networks').select('slug').eq('id',order.network_id).single(),supabaseAdmin.from('bundles').select('capacity_mb').eq('id',order.bundle_id).single()]);
+ const prefix=process.env['DATAMART_REFERENCE_PREFIX']??'MDL-';
+ const idempotencyKey=`datamart-${orderId}`;
+ const previousAttempts=await readAttempts(orderId);
+ if(ne||be||!network||!bundle){
+  // Nothing was sent, so sending later is safe once the catalogue mapping is readable again.
+  await supabaseAdmin.from('orders').update({provider_status:'retry_safe',provider_checked_at:new Date().toISOString(),failure_reason:'Delivery is queued. No duplicate delivery has been submitted.'}).eq('id',orderId).is('provider_reference',null);
+  return {status:'PROCESSING' as const,retryScheduled:true};
+ }
+ const requestPayload={phoneNumber:order.recipient_phone,network:providerNetwork(network.slug),capacity:providerCapacity(bundle.capacity_mb),gateway:'wallet',ref:`${prefix}${orderId}`};
+ const {error:te}=await supabaseAdmin.from('provider_transactions').upsert({order_id:orderId,provider_name:'Data provider',idempotency_key:idempotencyKey,request_payload:requestPayload,response_payload:{attempts:previousAttempts},status:'processing'},{onConflict:'idempotency_key'});
+ if(te){
+  await supabaseAdmin.from('orders').update({provider_status:'retry_safe',provider_checked_at:new Date().toISOString(),failure_reason:'Delivery is queued. No duplicate delivery has been submitted.'}).eq('id',orderId).is('provider_reference',null);
+  return {status:'PROCESSING' as const,retryScheduled:true};
+ }
+ const attempts=previousAttempts+1;
+ try{
+  const response=await dataMart('purchase',{method:'POST',body:requestPayload,idempotencyKey,timeoutMs:30000});
+  const d=object(response['data']);const reference=String(d['orderReference']??'');
+  if(!reference){
+   // Accepted without a reference: the provider may be delivering. Never resend; a person must confirm.
+   await supabaseAdmin.from('provider_transactions').update({response_payload:{attempts,outcome:'accepted_without_reference',response}}).eq('idempotency_key',idempotencyKey);
+   await supabaseAdmin.from('orders').update({provider_response:response,provider_status:'awaiting_reference',provider_checked_at:new Date().toISOString()}).eq('id',orderId);
+   return {status:'PROCESSING' as const,confirmationRequired:true};
+  }
+  await supabaseAdmin.from('orders').update({provider_reference:reference,provider_response:response,provider_status:String(d['orderStatus']??'processing'),provider_checked_at:new Date().toISOString(),failure_reason:null}).eq('id',orderId);
+  await supabaseAdmin.from('provider_transactions').update({provider_reference:reference,response_payload:{attempts,outcome:'accepted',response}}).eq('idempotency_key',idempotencyKey);
+  // Re-read the provider's order, rather than treating request acceptance as delivery.
+  try{return await refreshProviderOrder(orderId);}catch(error){console.error('Delivery accepted; status check will be repeated',error);return {status:'PROCESSING' as const};}
+ }catch(error){
+  const message=error instanceof Error?error.message:'Data provider unavailable';
+  const failure=classifyProviderFailure(error instanceof DataMartError?{httpStatus:error.status,readable:error.readable}:{});
+  await supabaseAdmin.from('provider_transactions').update({response_payload:{attempts,outcome:failure,message},status:'processing'}).eq('idempotency_key',idempotencyKey);
+  if(failure==='refused'){
+   await supabaseAdmin.from('orders').update({provider_status:'retry_safe',provider_checked_at:new Date().toISOString(),failure_reason:'The data provider could not take this order yet. It will be retried automatically; no duplicate delivery has been submitted.'}).eq('id',orderId).is('provider_reference',null);
+   return {status:'PROCESSING' as const,retryScheduled:true};
+  }
+  await supabaseAdmin.from('orders').update({provider_status:'confirmation_required',provider_checked_at:new Date().toISOString(),failure_reason:'Provider confirmation is pending. No duplicate delivery has been submitted.'}).eq('id',orderId).is('provider_reference',null);
+  return {status:'PROCESSING' as const,confirmationRequired:true};
+ }
+}
+/**
+ * Moves one paid order forward by exactly one safe step: first submission, a status check, a retry that the
+ * provider clearly refused earlier, a refund after repeated refusals, or flagging it for review.
+ * Safe to call any number of times and from several places at once.
+ */
+export async function recoverOrder(orderId:string){
  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
  const {data:order,error}=await supabaseAdmin.from('orders').select('*').eq('id',orderId).single();if(error)throw new Error(error.message);
- if(isFinalOrder(order.status))return {status:order.status};if(order.payment_status!=='success')throw new Error('Payment must be verified before delivery.');
- if(order.provider_reference)return refreshProviderOrder(orderId);
+ if(isFinalOrder(order.status))return {status:order.status};
+ if(order.payment_status!=='success')throw new Error('Payment must be verified before delivery.');
  if(!process.env['DATAMART_API_KEY'])return {status:order.status,configured:false};
- const [{data:network,error:ne},{data:bundle,error:be}]=await Promise.all([supabaseAdmin.from('networks').select('slug').eq('id',order.network_id).single(),supabaseAdmin.from('bundles').select('capacity_mb').eq('id',order.bundle_id).single()]);if(ne||be||!network||!bundle)throw new Error('Bundle mapping unavailable.');
- const {data:claimed,error:ce}=await supabaseAdmin.rpc('claim_order_delivery',{p_order_id:orderId});if(ce)throw new Error(ce.message);if(!claimed)return {status:order.status,providerStatus:order.provider_status??'submission_pending'};
- const prefix=process.env['DATAMART_REFERENCE_PREFIX']??'MDL-';
- const requestPayload={phoneNumber:order.recipient_phone,network:providerNetwork(network.slug),capacity:providerCapacity(bundle.capacity_mb),gateway:'wallet',ref:`${prefix}${order.id}`};
- const idempotencyKey=`datamart-${order.id}`;
- const {error:te}=await supabaseAdmin.from('provider_transactions').upsert({order_id:order.id,provider_name:'Data provider',idempotency_key:idempotencyKey,request_payload:requestPayload,status:'processing'},{onConflict:'idempotency_key'});if(te)throw new Error(te.message);
- try{
- const response=await dataMart('purchase',{method:'POST',body:requestPayload,idempotencyKey});
- const d=object(response['data']);const reference=String(d['orderReference']??'');
- if(!reference){await supabaseAdmin.from('orders').update({provider_response:response,provider_status:'awaiting_reference'}).eq('id',orderId);return {status:'PROCESSING' as const};}
- await supabaseAdmin.from('orders').update({provider_reference:reference,provider_response:response,provider_status:String(d['orderStatus']??'processing')}).eq('id',orderId);
- // Re-read the provider's order, rather than treating request acceptance as delivery.
- return refreshProviderOrder(orderId);
- }catch(error){const message=error instanceof Error?error.message:'Data provider unavailable';await supabaseAdmin.from('provider_transactions').update({response_payload:{message},status:'processing'}).eq('order_id',orderId);await supabaseAdmin.from('orders').update({provider_status:'confirmation_required',failure_reason:'Provider confirmation is pending. No duplicate delivery has been submitted.'}).eq('id',orderId);return {status:'PROCESSING' as const,confirmationRequired:true};}
+ const attempts=order.provider_reference||!order.delivery_claimed_at?0:await readAttempts(orderId);
+ const step=nextDeliveryStep(order,attempts);
+ if(step==='check_status')return refreshProviderOrder(orderId);
+ if(step==='submit'){
+  const {data:claimed,error:ce}=await supabaseAdmin.rpc('claim_order_delivery',{p_order_id:orderId});if(ce)throw new Error(ce.message);
+  if(!claimed)return {status:order.status,providerStatus:order.provider_status??'submission_pending'};
+  return submitToProvider(order);
+ }
+ if(step==='resubmit'){
+  // One statement moves retry_safe → resubmitting, so only one caller can win the right to resend.
+  const {data:won,error:we}=await supabaseAdmin.from('orders').update({provider_status:'resubmitting',provider_checked_at:new Date().toISOString()}).eq('id',orderId).eq('provider_status','retry_safe').is('provider_reference',null).eq('payment_status','success').in('status',['PENDING','PROCESSING']).select('id').maybeSingle();
+  if(we)throw new Error(we.message);
+  if(!won)return {status:order.status,providerStatus:'submission_pending'};
+  return submitToProvider(order);
+ }
+ if(step==='refund'){
+  const result=await refundOrderInternal(order,'The data provider could not take this order after several attempts');
+  return {status:order.status,refundStarted:result.refunded};
+ }
+ if(step==='needs_review'){
+  if(order.provider_status!=='confirmation_required'&&order.provider_status!=='awaiting_reference')await supabaseAdmin.from('orders').update({provider_status:'confirmation_required',failure_reason:'Provider confirmation is pending. No duplicate delivery has been submitted.'}).eq('id',orderId).is('provider_reference',null);
+  return {status:order.status,confirmationRequired:true};
+ }
+ return {status:order.status,providerStatus:order.provider_status??'submission_pending'};
 }
+export async function fulfilOrder(orderId:string){return recoverOrder(orderId);}
 export async function processProviderUpdate(reference:string){
  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const {data:order,error}=await supabaseAdmin.from('orders').select('id').eq('provider_reference',reference).maybeSingle();if(error)throw new Error(error.message);if(!order)return {received:false};await refreshProviderOrder(order.id);return {received:true};
 }

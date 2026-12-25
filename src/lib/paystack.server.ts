@@ -14,15 +14,23 @@ export async function paystack(path: string, init: { method?: string; body?: unk
   const apiKey = process.env["LOVABLE_API_KEY"];
   const connectionKey = process.env["PAYSTACK_CONNECTION_KEY"];
   if (!apiKey || !connectionKey) throw new Error("Paystack is not configured");
-  const response = await fetch(`${GATEWAY_URL}/${path}`, {
-    method: init.method ?? "GET",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "X-Connection-Api-Key": connectionKey,
-      "Content-Type": "application/json",
-    },
-    ...(init.body ? { body: JSON.stringify(init.body) } : {}),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${GATEWAY_URL}/${path}`, {
+      method: init.method ?? "GET",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "X-Connection-Api-Key": connectionKey,
+        "Content-Type": "application/json",
+      },
+      ...(init.body ? { body: JSON.stringify(init.body) } : {}),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    const message = `Paystack ${path} did not answer`;
+    console.error(message, error instanceof Error ? error.name : "");
+    throw new PaystackError(0, "no_response", message);
+  }
   const payload = await response.json().catch(() => null) as { status?: boolean; message?: string; code?: string; data?: Record<string, Json | undefined> } | null;
   if (!response.ok || !payload?.status) {
     const message = `Paystack ${path} failed [${response.status}]: ${payload?.message ?? "no response body"}`;

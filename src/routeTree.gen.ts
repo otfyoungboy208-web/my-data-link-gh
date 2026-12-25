@@ -58,6 +58,7 @@ import { Route as AuthenticatedOrdersIdRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSupportIdRouteImport } from './routes/_authenticated/support_.$id'
 import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
 import { Route as ApiPublicProviderWebhookRouteImport } from './routes/api/public/provider-webhook'
+import { Route as ApiPublicRecoverOrdersRouteImport } from './routes/api/public/recover-orders'
 import { Route as AuthenticatedAdminCustomersIdRouteImport } from './routes/_authenticated/admin/customers_.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -319,6 +320,11 @@ const ApiPublicProviderWebhookRoute =
     path: '/api/public/provider-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicRecoverOrdersRoute = ApiPublicRecoverOrdersRouteImport.update({
+  id: '/api/public/recover-orders',
+  path: '/api/public/recover-orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminCustomersIdRoute =
   AuthenticatedAdminCustomersIdRouteImport.update({
     id: '/customers_/$id',
@@ -374,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/support/$id': typeof AuthenticatedSupportIdRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/provider-webhook': typeof ApiPublicProviderWebhookRoute
+  '/api/public/recover-orders': typeof ApiPublicRecoverOrdersRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/customers/$id': typeof AuthenticatedAdminCustomersIdRoute
 }
@@ -424,6 +431,7 @@ export interface FileRoutesByTo {
   '/support/$id': typeof AuthenticatedSupportIdRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/provider-webhook': typeof ApiPublicProviderWebhookRoute
+  '/api/public/recover-orders': typeof ApiPublicRecoverOrdersRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/customers/$id': typeof AuthenticatedAdminCustomersIdRoute
 }
@@ -477,6 +485,7 @@ export interface FileRoutesById {
   '/_authenticated/support_/$id': typeof AuthenticatedSupportIdRoute
   '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/provider-webhook': typeof ApiPublicProviderWebhookRoute
+  '/api/public/recover-orders': typeof ApiPublicRecoverOrdersRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/customers_/$id': typeof AuthenticatedAdminCustomersIdRoute
 }
@@ -530,6 +539,7 @@ export interface FileRouteTypes {
     | '/support/$id'
     | '/api/public/paystack-webhook'
     | '/api/public/provider-webhook'
+    | '/api/public/recover-orders'
     | '/admin/'
     | '/admin/customers/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -580,6 +590,7 @@ export interface FileRouteTypes {
     | '/support/$id'
     | '/api/public/paystack-webhook'
     | '/api/public/provider-webhook'
+    | '/api/public/recover-orders'
     | '/admin'
     | '/admin/customers/$id'
   id:
@@ -632,6 +643,7 @@ export interface FileRouteTypes {
     | '/_authenticated/support_/$id'
     | '/api/public/paystack-webhook'
     | '/api/public/provider-webhook'
+    | '/api/public/recover-orders'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/customers_/$id'
   fileRoutesById: FileRoutesById
@@ -662,6 +674,7 @@ export interface RootRouteChildren {
   TutorialsHowToLoginRoute: typeof TutorialsHowToLoginRoute
   ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
   ApiPublicProviderWebhookRoute: typeof ApiPublicProviderWebhookRoute
+  ApiPublicRecoverOrdersRoute: typeof ApiPublicRecoverOrdersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1009,6 +1022,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicProviderWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/recover-orders': {
+      id: '/api/public/recover-orders'
+      path: '/api/public/recover-orders'
+      fullPath: '/api/public/recover-orders'
+      preLoaderRoute: typeof ApiPublicRecoverOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/customers_/$id': {
       id: '/_authenticated/admin/customers_/$id'
       path: '/customers/$id'
@@ -1116,6 +1136,7 @@ const rootRouteChildren: RootRouteChildren = {
   TutorialsHowToLoginRoute: TutorialsHowToLoginRoute,
   ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
   ApiPublicProviderWebhookRoute: ApiPublicProviderWebhookRoute,
+  ApiPublicRecoverOrdersRoute: ApiPublicRecoverOrdersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

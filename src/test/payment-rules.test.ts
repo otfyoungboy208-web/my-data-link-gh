@@ -17,6 +17,10 @@ describe('DataMart GH documented mappings',()=>{
 });
 
 describe('Production payment returns',()=>{
+ // The preview address belongs to one specific Lovable project. Pin it so the rule is tested the same way on every machine.
+ beforeEach(()=>{vi.stubEnv('__LOVABLE_PROJECT_ID','520a6f94-46fa-40d6-8391-7b17f8500b1e');vi.stubEnv('VERCEL_URL','');vi.stubEnv('VERCEL_BRANCH_URL','');});
+ afterEach(()=>{vi.unstubAllEnvs();});
+ it('does not accept another project\'s preview address',()=>{expect(returnOrigin('https://id-preview--00000000-0000-0000-0000-000000000000.lovable.app')).toBe('https://mydatalinkgh.vercel.app');});
  it('returns Vercel customers to the official production domain',()=>{expect(returnOrigin('https://mydatalinkgh.vercel.app')).toBe('https://mydatalinkgh.vercel.app');});
  it('keeps preview checkout on the same preview host',()=>{const origin='https://id-preview--520a6f94-46fa-40d6-8391-7b17f8500b1e.lovable.app';expect(returnOrigin(origin)).toBe(origin);});
  it('rejects outside and insecure return addresses',()=>{expect(returnOrigin('https://example.com')).toBe('https://mydatalinkgh.vercel.app');expect(returnOrigin('http://mydatalinkgh.vercel.app')).toBe('https://mydatalinkgh.vercel.app');});

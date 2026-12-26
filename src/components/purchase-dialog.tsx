@@ -28,12 +28,12 @@ const checkoutSchema = z.object({
   email: z.string().email("Enter a valid email for your receipt"),
 });
 
-export function PurchaseDialog({ bundle, network, open, onOpenChange }: { bundle: PurchaseBundle; network: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function PurchaseDialog({ bundle, network, open, onOpenChange, initialPhone = "" }: { bundle: PurchaseBundle; network: string; open: boolean; onOpenChange: (open: boolean) => void; initialPhone?: string }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const initializePayment = useServerFn(initializeOrderPayment);
   const walletPurchase = useServerFn(purchaseWithWallet);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone);
   const [email, setEmail] = useState("");
   const [method, setMethod] = useState<"paystack" | "wallet">("paystack");
   const [confirmed, setConfirmed] = useState(false);

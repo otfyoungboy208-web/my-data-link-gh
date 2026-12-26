@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Bell, ChevronRight, CreditCard, FileQuestion, Home, LifeBuoy, LogOut, MapPin, Menu, MessageSquare, Receipt, ShieldCheck, ShoppingBag, Smartphone, UserRound, Wallet, type LucideIcon } from 'lucide-react';
 import { Logo } from './brand';
+import { SiteFooter } from './site-footer';
 import { NetworkBadge } from './network-badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import { supabase } from '@/integrations/supabase/client';
@@ -80,21 +81,6 @@ export function DashboardLayout({ children, title, description }: { children: Re
       {data.profile.account_status === 'suspended' && <div className="mb-5 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">Your account is suspended. Contact support before placing another order.</div>}
       {children}
     </main>
-    <footer className="mt-6 border-t bg-card">
-      <div className="mx-auto grid max-w-[88rem] gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr] lg:px-10">
-        <div><Logo compact /><p className="mt-4 max-w-sm text-base leading-7 text-muted-foreground">Your Trusted Data Marketplace. Affordable data bundles in Ghana with secure payment and clear order tracking.</p></div>
-        <div><h2 className={footerHeading}>Quick links</h2><div className="mt-5 grid gap-4 text-base text-foreground/80"><Link to="/dashboard" className="hover:text-foreground">Home</Link><Link to="/orders" className="hover:text-foreground">My Orders</Link><Link to="/transactions" className="hover:text-foreground">Transactions</Link><Link to="/profile" className="hover:text-foreground">Profile</Link></div></div>
-        <div><h2 className={footerHeading}>Data bundles</h2><div className="mt-5 grid gap-4 text-base text-foreground/80">{networkLinks.map(({ slug, label }) => <Link key={slug} to="/networks/$slug" params={{ slug }} className="hover:text-foreground">{label.replace(' Data', '')} bundles</Link>)}</div></div>
-        <div><h2 className={footerHeading}>Help</h2><div className="mt-5 grid gap-4 text-base text-foreground/80">
-          <Link to="/support" className="flex items-center gap-3 hover:text-foreground"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-[oklch(0.66_0.16_60)]"><LifeBuoy size={18} /></span>Support tickets</Link>
-          <Link to="/contact" className="flex items-center gap-3 hover:text-foreground"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-[oklch(0.66_0.16_60)]"><MessageSquare size={18} /></span>Contact us</Link>
-          <Link to="/faq" className="flex items-center gap-3 hover:text-foreground"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-[oklch(0.66_0.16_60)]"><FileQuestion size={18} /></span>FAQs</Link>
-        </div></div>
-      </div>
-      <div className="mx-auto flex max-w-[88rem] flex-col items-center gap-3 border-t px-6 py-6 text-sm text-muted-foreground sm:flex-row sm:justify-between lg:px-10">
-        <p>© {new Date().getFullYear()} My Data Link GH. All rights reserved.</p>
-        <nav className="flex gap-6" aria-label="Legal"><Link to="/terms" className="hover:text-foreground">Terms</Link><Link to="/privacy" className="hover:text-foreground">Privacy</Link><Link to="/about" className="hover:text-foreground">About</Link></nav>
-      </div>
-    </footer>
+    <SiteFooter />
   </div>;
 }

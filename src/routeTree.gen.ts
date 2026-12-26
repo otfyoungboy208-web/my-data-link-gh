@@ -47,6 +47,7 @@ import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminBundlesRouteImport } from './routes/_authenticated/admin/bundles'
 import { Route as AuthenticatedAdminContactRouteImport } from './routes/_authenticated/admin/contact'
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin/customers'
+import { Route as AuthenticatedAdminFooterRouteImport } from './routes/_authenticated/admin/footer'
 import { Route as AuthenticatedAdminNetworksRouteImport } from './routes/_authenticated/admin/networks'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin/orders'
 import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authenticated/admin/payments'
@@ -257,6 +258,12 @@ const AuthenticatedAdminCustomersRoute =
     path: '/customers',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminFooterRoute =
+  AuthenticatedAdminFooterRouteImport.update({
+    id: '/footer',
+    path: '/footer',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminNetworksRoute =
   AuthenticatedAdminNetworksRouteImport.update({
     id: '/networks',
@@ -375,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/admin/bundles': typeof AuthenticatedAdminBundlesRoute
   '/admin/contact': typeof AuthenticatedAdminContactRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/admin/footer': typeof AuthenticatedAdminFooterRoute
   '/admin/networks': typeof AuthenticatedAdminNetworksRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -427,6 +435,7 @@ export interface FileRoutesByTo {
   '/admin/bundles': typeof AuthenticatedAdminBundlesRoute
   '/admin/contact': typeof AuthenticatedAdminContactRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/admin/footer': typeof AuthenticatedAdminFooterRoute
   '/admin/networks': typeof AuthenticatedAdminNetworksRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -482,6 +491,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/bundles': typeof AuthenticatedAdminBundlesRoute
   '/_authenticated/admin/contact': typeof AuthenticatedAdminContactRoute
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/_authenticated/admin/footer': typeof AuthenticatedAdminFooterRoute
   '/_authenticated/admin/networks': typeof AuthenticatedAdminNetworksRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/_authenticated/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -537,6 +547,7 @@ export interface FileRouteTypes {
     | '/admin/bundles'
     | '/admin/contact'
     | '/admin/customers'
+    | '/admin/footer'
     | '/admin/networks'
     | '/admin/orders'
     | '/admin/payments'
@@ -589,6 +600,7 @@ export interface FileRouteTypes {
     | '/admin/bundles'
     | '/admin/contact'
     | '/admin/customers'
+    | '/admin/footer'
     | '/admin/networks'
     | '/admin/orders'
     | '/admin/payments'
@@ -643,6 +655,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/bundles'
     | '/_authenticated/admin/contact'
     | '/_authenticated/admin/customers'
+    | '/_authenticated/admin/footer'
     | '/_authenticated/admin/networks'
     | '/_authenticated/admin/orders'
     | '/_authenticated/admin/payments'
@@ -958,6 +971,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCustomersRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/footer': {
+      id: '/_authenticated/admin/footer'
+      path: '/footer'
+      fullPath: '/admin/footer'
+      preLoaderRoute: typeof AuthenticatedAdminFooterRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/networks': {
       id: '/_authenticated/admin/networks'
       path: '/networks'
@@ -1065,6 +1085,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminBundlesRoute: typeof AuthenticatedAdminBundlesRoute
   AuthenticatedAdminContactRoute: typeof AuthenticatedAdminContactRoute
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
+  AuthenticatedAdminFooterRoute: typeof AuthenticatedAdminFooterRoute
   AuthenticatedAdminNetworksRoute: typeof AuthenticatedAdminNetworksRoute
   AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
   AuthenticatedAdminPaymentsRoute: typeof AuthenticatedAdminPaymentsRoute
@@ -1084,6 +1105,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminBundlesRoute: AuthenticatedAdminBundlesRoute,
     AuthenticatedAdminContactRoute: AuthenticatedAdminContactRoute,
     AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
+    AuthenticatedAdminFooterRoute: AuthenticatedAdminFooterRoute,
     AuthenticatedAdminNetworksRoute: AuthenticatedAdminNetworksRoute,
     AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRoute,
     AuthenticatedAdminPaymentsRoute: AuthenticatedAdminPaymentsRoute,

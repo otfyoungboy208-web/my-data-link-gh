@@ -47,6 +47,7 @@ import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminBundlesRouteImport } from './routes/_authenticated/admin/bundles'
 import { Route as AuthenticatedAdminContactRouteImport } from './routes/_authenticated/admin/contact'
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin/customers'
+import { Route as AuthenticatedAdminDeliveryNoticesRouteImport } from './routes/_authenticated/admin/delivery-notices'
 import { Route as AuthenticatedAdminFooterRouteImport } from './routes/_authenticated/admin/footer'
 import { Route as AuthenticatedAdminNetworksRouteImport } from './routes/_authenticated/admin/networks'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin/orders'
@@ -258,6 +259,12 @@ const AuthenticatedAdminCustomersRoute =
     path: '/customers',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminDeliveryNoticesRoute =
+  AuthenticatedAdminDeliveryNoticesRouteImport.update({
+    id: '/delivery-notices',
+    path: '/delivery-notices',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminFooterRoute =
   AuthenticatedAdminFooterRouteImport.update({
     id: '/footer',
@@ -382,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/admin/bundles': typeof AuthenticatedAdminBundlesRoute
   '/admin/contact': typeof AuthenticatedAdminContactRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/admin/delivery-notices': typeof AuthenticatedAdminDeliveryNoticesRoute
   '/admin/footer': typeof AuthenticatedAdminFooterRoute
   '/admin/networks': typeof AuthenticatedAdminNetworksRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -435,6 +443,7 @@ export interface FileRoutesByTo {
   '/admin/bundles': typeof AuthenticatedAdminBundlesRoute
   '/admin/contact': typeof AuthenticatedAdminContactRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/admin/delivery-notices': typeof AuthenticatedAdminDeliveryNoticesRoute
   '/admin/footer': typeof AuthenticatedAdminFooterRoute
   '/admin/networks': typeof AuthenticatedAdminNetworksRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -491,6 +500,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/bundles': typeof AuthenticatedAdminBundlesRoute
   '/_authenticated/admin/contact': typeof AuthenticatedAdminContactRoute
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
+  '/_authenticated/admin/delivery-notices': typeof AuthenticatedAdminDeliveryNoticesRoute
   '/_authenticated/admin/footer': typeof AuthenticatedAdminFooterRoute
   '/_authenticated/admin/networks': typeof AuthenticatedAdminNetworksRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -547,6 +557,7 @@ export interface FileRouteTypes {
     | '/admin/bundles'
     | '/admin/contact'
     | '/admin/customers'
+    | '/admin/delivery-notices'
     | '/admin/footer'
     | '/admin/networks'
     | '/admin/orders'
@@ -600,6 +611,7 @@ export interface FileRouteTypes {
     | '/admin/bundles'
     | '/admin/contact'
     | '/admin/customers'
+    | '/admin/delivery-notices'
     | '/admin/footer'
     | '/admin/networks'
     | '/admin/orders'
@@ -655,6 +667,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/bundles'
     | '/_authenticated/admin/contact'
     | '/_authenticated/admin/customers'
+    | '/_authenticated/admin/delivery-notices'
     | '/_authenticated/admin/footer'
     | '/_authenticated/admin/networks'
     | '/_authenticated/admin/orders'
@@ -971,6 +984,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCustomersRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/delivery-notices': {
+      id: '/_authenticated/admin/delivery-notices'
+      path: '/delivery-notices'
+      fullPath: '/admin/delivery-notices'
+      preLoaderRoute: typeof AuthenticatedAdminDeliveryNoticesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/footer': {
       id: '/_authenticated/admin/footer'
       path: '/footer'
@@ -1085,6 +1105,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminBundlesRoute: typeof AuthenticatedAdminBundlesRoute
   AuthenticatedAdminContactRoute: typeof AuthenticatedAdminContactRoute
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
+  AuthenticatedAdminDeliveryNoticesRoute: typeof AuthenticatedAdminDeliveryNoticesRoute
   AuthenticatedAdminFooterRoute: typeof AuthenticatedAdminFooterRoute
   AuthenticatedAdminNetworksRoute: typeof AuthenticatedAdminNetworksRoute
   AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
@@ -1105,6 +1126,8 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminBundlesRoute: AuthenticatedAdminBundlesRoute,
     AuthenticatedAdminContactRoute: AuthenticatedAdminContactRoute,
     AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
+    AuthenticatedAdminDeliveryNoticesRoute:
+      AuthenticatedAdminDeliveryNoticesRoute,
     AuthenticatedAdminFooterRoute: AuthenticatedAdminFooterRoute,
     AuthenticatedAdminNetworksRoute: AuthenticatedAdminNetworksRoute,
     AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRoute,

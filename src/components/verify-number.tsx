@@ -26,10 +26,17 @@ import { verifyRecipient } from "@/lib/provider.functions";
 const MTN_NUMBER = /^0(24|25|53|54|55|59)\d{7}$/;
 
 /**
- * "Verify a number first" for the MTN page. Shows only what the provider's number check returns;
- * when the check cannot be reached it says so instead of guessing.
+ * Optional MTN number check, opened from the bottom of a bundle's purchase panel. Shows only what the
+ * provider's number check returns; when the check cannot be reached it says so instead of guessing.
+ * Closing it leaves the chosen bundle and the typed number as they were.
  */
-export function VerifyNumber({ onUseNumber }: { onUseNumber: (phone: string) => void }) {
+export function VerifyNumber({
+  initialPhone,
+  onUseNumber,
+}: {
+  initialPhone: string;
+  onUseNumber: (phone: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const verify = useServerFn(verifyRecipient);
@@ -41,21 +48,14 @@ export function VerifyNumber({ onUseNumber }: { onUseNumber: (phone: string) => 
     <Dialog
       open={open}
       onOpenChange={(value) => {
+        if (value) setPhone(initialPhone);
         setOpen(value);
         if (!value) check.reset();
       }}
     >
-      <DialogPrimitive.Trigger className="surface-card flex w-full items-center gap-4 rounded-2xl p-4 text-left transition-colors hover:bg-muted/60 sm:p-5">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-navy">
-          <SearchCheck className="h-6 w-6" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold">Verify a number first</span>
-          <span className="block text-sm text-muted-foreground">
-            New line? Check it can be served before you buy.
-          </span>
-        </span>
-        <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+      <DialogPrimitive.Trigger className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-black/30 bg-white/70 px-3 py-2 text-center text-sm font-bold text-navy transition-colors hover:bg-white">
+        <SearchCheck className="h-4 w-4 shrink-0" />
+        New number? Verify it can be served first
       </DialogPrimitive.Trigger>
       <DialogPortal>
         <DialogOverlay className="bg-black/50 backdrop-blur-sm" />

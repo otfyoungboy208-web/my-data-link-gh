@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown, Phone, Search, ShoppingBag, Sparkles } from "lucide-react";
 import { NetworkBadge } from "./network-badge";
 import { cn } from "@/lib/utils";
-import { PurchaseDialog } from "./purchase-dialog";
+import { CheckoutFlow } from "./checkout-flow";
+import { VerifyNumber } from "./verify-number";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { formatGhs } from "@/lib/format";
@@ -12,12 +13,10 @@ export interface NetworkItem { id: string; slug: string; name: string; descripti
 export interface BundleItem { id: string; network_id: string; slug: string; name: string; size_label: string; capacity_mb: number; price_pesewas: number; compare_at_pesewas: number | null; validity: string; description: string; featured: boolean; popular: boolean; provider_sku: string | null; sort_order: number }
 export interface MarketplaceSearch { q: string; sort: string; featured: boolean }
 
-export function MarketplaceBrowser({ networks, bundles, selectedNetwork, search, onSearch, prefillPhone }: {
+export function MarketplaceBrowser({ networks, bundles, selectedNetwork, search, onSearch }: {
   networks: NetworkItem[];
   bundles: BundleItem[];
   selectedNetwork?: string;
-  /** A number the customer already checked on this page; offered as the recipient in each purchase panel. */
-  prefillPhone?: string | undefined;
   search: MarketplaceSearch;
   onSearch: (patch: Partial<MarketplaceSearch>) => void;
 }) {
@@ -36,7 +35,7 @@ export function MarketplaceBrowser({ networks, bundles, selectedNetwork, search,
     if (search.sort === "size") return a.capacity_mb - b.capacity_mb;
     return Number(b.popular) - Number(a.popular) || a.sort_order - b.sort_order;
   });
-  const selectedNetworkName = selected && networks.find((network) => network.id === selected.bundle.network_id)?.name;
+  const selectedNetworkItem = selected && networks.find((network) => network.id === selected.bundle.network_id);
 
   return (
     <section id="bundles" className="page-container py-10">
@@ -54,9 +53,9 @@ export function MarketplaceBrowser({ networks, bundles, selectedNetwork, search,
         {networks.map((network) => <Link key={network.id} to="/networks/$slug" params={{ slug: network.slug }} search={{ q: search.q, sort: search.sort, featured: search.featured }} className="shrink-0 rounded-full border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted">{network.name}</Link>)}
       </div>}
       {filtered.length ? <div className="mt-6 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((bundle) => <BundleCard key={bundle.id} bundle={bundle} network={networks.find((item) => item.id === bundle.network_id)} open={expanded === bundle.id} onToggle={() => setExpanded(expanded === bundle.id ? null : bundle.id)} prefillPhone={prefillPhone} onBuy={(phone) => setSelected({ bundle, phone })} />)}
+        {filtered.map((bundle) => <BundleCard key={bundle.id} bundle={bundle} network={networks.find((item) => item.id === bundle.network_id)} open={expanded === bundle.id} onToggle={() => setExpanded(expanded === bundle.id ? null : bundle.id)} onBuy={(phone) => setSelected({ bundle, phone })} />)}
       </div> : <div className="surface-card mt-6 py-16 text-center"><ShoppingBag className="mx-auto h-10 w-10 text-muted-foreground" /><h3 className="mt-4 text-lg font-bold">No bundles match</h3><p className="mt-2 text-sm text-muted-foreground">Try another network, size, or filter.</p><Button variant="outline" className="mt-5" onClick={() => onSearch({ q: "", sort: "popular", featured: false })}>Clear filters</Button></div>}
-      {selected && selectedNetworkName && <PurchaseDialog key={`${selected.bundle.id}-${selected.phone}`} bundle={selected.bundle} network={selectedNetworkName} initialPhone={selected.phone} open onOpenChange={(open) => { if (!open) setSelected(null); }} />}
+      {selected && selectedNetworkItem && <CheckoutFlow key={`${selected.bundle.id}-${selected.phone}`} bundle={selected.bundle} networkName={selectedNetworkItem.name} networkSlug={selectedNetworkItem.slug} initialPhone={selected.phone} onClose={() => setSelected(null)} />}
     </section>
   );
 }
@@ -69,11 +68,11 @@ const cardThemes = {
 } as const;
 function themeFor(slug: string) { return slug.includes("mtn") ? cardThemes.mtn : slug.includes("telecel") ? cardThemes.telecel : cardThemes.airteltigo; }
 
-function BundleCard({ bundle, network, open, onToggle, prefillPhone, onBuy }: { bundle: BundleItem; network: NetworkItem | undefined; open: boolean; onToggle: () => void; prefillPhone: string | undefined; onBuy: (phone: string) => void }) {
-  const [typed, setTyped] = useState<string | null>(null);
-  const phone = typed ?? prefillPhone ?? "";
+function BundleCard({ bundle, network, open, onToggle, onBuy }: { bundle: BundleItem; network: NetworkItem | undefined; open: boolean; onToggle: () => void; onBuy: (phone: string) => void }) {
+  const [phone, setPhone] = useState("");
   const slug = network?.slug ?? "mtn";
   const theme = themeFor(slug);
+  const isMtn = slug.includes("mtn");
   const discounted = bundle.compare_at_pesewas !== null && bundle.compare_at_pesewas > bundle.price_pesewas;
   const ready = /^0\d{9}$/.test(phone);
   const panelId = `purchase-${bundle.id}`;
@@ -88,13 +87,16 @@ function BundleCard({ bundle, network, open, onToggle, prefillPhone, onBuy }: { 
           {bundle.validity && <span className={cn("text-sm", theme.soft)}>{bundle.validity}</span>}
         </span>
       </button>
-      {open && <form id={panelId} className={cn("border-t px-5 pb-5 pt-4 sm:px-6 sm:pb-6", theme.panel)} onSubmit={(event) => { event.preventDefault(); if (ready) onBuy(phone); }}>
-        <p className="flex items-center justify-between gap-3 text-sm"><span className={theme.soft}>Selected bundle</span><strong>{bundle.name} · {formatGhs(bundle.price_pesewas)}</strong></p>
-        <label htmlFor={`recipient-${bundle.id}`} className="mt-4 block text-sm font-semibold">Recipient phone number</label>
-        <div className="relative mt-2"><Phone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/45" /><input id={`recipient-${bundle.id}`} inputMode="numeric" autoComplete="tel" placeholder="024 000 0000" maxLength={10} value={phone} onChange={(event) => setTyped(event.target.value.replace(/\D/g, ""))} className={cn("h-12 w-full rounded-xl border pl-10 pr-3 text-base font-semibold", theme.input)} /></div>
-        <button type="submit" disabled={!ready} className={cn("mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold transition-opacity disabled:opacity-50", theme.button)}>Buy for {formatGhs(bundle.price_pesewas)}<ArrowRight className="h-5 w-5" /></button>
-        <p className={cn("mt-3 flex flex-wrap items-center justify-between gap-2 text-xs", theme.soft)}><span>You confirm the number and pay on the next step.</span><Link to="/bundles/$slug" params={{ slug: bundle.slug }} className="font-semibold underline underline-offset-2">Bundle details</Link></p>
-      </form>}
+      {open && <div id={panelId} className={cn("border-t px-5 pb-5 pt-4 sm:px-6 sm:pb-6", theme.panel)}>
+        <form onSubmit={(event) => { event.preventDefault(); if (ready) onBuy(phone); }}>
+          <p className="flex items-center justify-between gap-3 text-sm"><span className={theme.soft}>Selected bundle</span><strong>{bundle.name} · {formatGhs(bundle.price_pesewas)}</strong></p>
+          <label htmlFor={`recipient-${bundle.id}`} className="mt-4 block text-sm font-semibold">Recipient phone number</label>
+          <div className="relative mt-2"><Phone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/45" /><input id={`recipient-${bundle.id}`} inputMode="numeric" autoComplete="tel" placeholder="024 000 0000" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, ""))} className={cn("h-12 w-full rounded-xl border pl-10 pr-3 text-base font-semibold", theme.input)} /></div>
+          <button type="submit" disabled={!ready} className={cn("mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold transition-opacity disabled:opacity-50", theme.button)}>Buy for {formatGhs(bundle.price_pesewas)}<ArrowRight className="h-5 w-5" /></button>
+        </form>
+        {isMtn && <div className="mt-3"><VerifyNumber initialPhone={phone} onUseNumber={setPhone} /><p className={cn("mt-2 text-center text-xs", theme.soft)}>Optional — takes a few seconds. Skip it if the number already works.</p></div>}
+        <p className={cn("mt-3 flex flex-wrap items-center justify-between gap-2 text-xs", theme.soft)}><span>You choose how to pay on the next step.</span><Link to="/bundles/$slug" params={{ slug: bundle.slug }} className="font-semibold underline underline-offset-2">Bundle details</Link></p>
+      </div>}
     </article>
   );
 }

@@ -4,7 +4,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, ChevronRight, CreditCard, Database, LifeBuoy, MapPin, Plus, Receipt, RefreshCw, ShieldCheck, ShoppingBag, Signal, Smartphone, TrendingUp, UserRound, Wallet, type LucideIcon } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard-layout';
 import { NetworkBadge, networkTint } from '@/components/network-badge';
-import { PurchaseDialog } from '@/components/purchase-dialog';
+import { CheckoutFlow } from '@/components/checkout-flow';
 import type { BundleItem } from '@/components/marketplace';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -164,6 +164,6 @@ function Dashboard() {
       </div>
     </section>
 
-    {bundle && activeNetwork && <PurchaseDialog bundle={bundle} network={networks.find((network) => network.id === bundle.network_id)?.name ?? activeNetwork.name} open onOpenChange={(open) => { if (!open) setBundle(null); }} />}
+    {bundle && activeNetwork && <CheckoutFlow key={bundle.id} bundle={bundle} networkName={(networks.find((network) => network.id === bundle.network_id) ?? activeNetwork).name} networkSlug={(networks.find((network) => network.id === bundle.network_id) ?? activeNetwork).slug} onClose={() => setBundle(null)} />}
   </DashboardLayout>;
 }

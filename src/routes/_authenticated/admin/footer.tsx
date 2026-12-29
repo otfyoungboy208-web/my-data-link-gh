@@ -40,6 +40,11 @@ const contactFields: Array<{ name: TextField; label: string; hint?: string; type
     label: "WhatsApp link",
     hint: "For example https://wa.me/233XXXXXXXXX. Leave blank to hide the WhatsApp button.",
   },
+  {
+    name: "whatsappCommunityUrl",
+    label: "WhatsApp Community link",
+    hint: "Opened by the floating WhatsApp button, for example https://chat.whatsapp.com/…. Leave blank to use the WhatsApp link above; with both blank the button is hidden.",
+  },
   { name: "location", label: "Location" },
   { name: "hours", label: "Opening hours" },
   { name: "copyright", label: "Copyright line", hint: "The year is added automatically in front." },

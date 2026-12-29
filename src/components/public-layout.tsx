@@ -2,7 +2,7 @@ import {useQuery} from '@tanstack/react-query';
 import {getCommerceAvailability} from '@/lib/catalogue.functions';
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Headphones, Menu, UserRound, X } from "lucide-react";
+import { ArrowRight, Menu, UserRound, X } from "lucide-react";
 import { Logo } from "./brand";
 import { SiteFooter } from "./site-footer";
 import { Button } from "./ui/button";
@@ -43,7 +43,6 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </header>
       {availability.data?.enabled===false&&<div className="border-b bg-accent px-4 py-3 text-center text-xs font-semibold">Purchases are temporarily paused while delivery is activated. You can browse bundles and manage your account.</div>}{children}
       <SiteFooter />
-      <Button asChild className="fixed bottom-5 right-5 z-30 h-12 rounded-full shadow-lift"><Link to="/contact" aria-label="Contact My Data Link GH support"><Headphones className="h-5 w-5" /><span className="hidden sm:inline">Support</span></Link></Button>
     </div>
   );
 }

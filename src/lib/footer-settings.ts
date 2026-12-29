@@ -33,6 +33,8 @@ export const footerSettingsSchema = z.object({
   description: z.string().trim().min(10, "Write at least 10 characters").max(400),
   supportEmail: z.string().trim().email("Enter a valid email address").max(200),
   whatsappUrl: optionalUrl,
+  /** Invite link opened by the floating WhatsApp Community button. Blank falls back to the WhatsApp link. */
+  whatsappCommunityUrl: optionalUrl,
   location: z.string().trim().min(2, "Enter a location").max(120),
   hours: z.string().trim().min(2, "Enter your opening hours").max(120),
   quickLinks: z.array(link).max(8),
@@ -52,6 +54,7 @@ export const defaultFooterSettings: FooterSettings = {
     "Your Trusted Data Marketplace. Affordable MTN, Telecel and AirtelTigo bundles with secure payment and clear order tracking.",
   supportEmail: "support@mydatalinkgh.com",
   whatsappUrl: "",
+  whatsappCommunityUrl: "",
   location: "Ghana",
   hours: "Monday–Sunday, 8:00 AM–9:00 PM",
   quickLinks: [

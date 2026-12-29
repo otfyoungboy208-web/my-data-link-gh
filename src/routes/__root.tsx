@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AuthContext } from "@/hooks/auth-context";
 import { rememberVisit } from "@/lib/entry";
 import { Toaster } from "@/components/ui/sonner";
+import { FloatingButtons } from "@/components/floating-buttons";
 import { Button } from "@/components/ui/button";
 
 function NotFoundComponent() {
@@ -108,6 +109,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={{ user, loading }}>
         <Outlet />
+        <FloatingButtons />
         <Toaster richColors position="top-right" closeButton />
       </AuthContext.Provider>
     </QueryClientProvider>

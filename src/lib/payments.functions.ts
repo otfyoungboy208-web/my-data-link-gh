@@ -10,6 +10,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { paystack, returnOrigin } from "./paystack.server";
 import { recoverOrder } from "./provider.server";
 import { verifyPaymentAndFulfil } from "./payment-verification.server";
+import { CHARGE_KEY, chargeFor } from "./processing-fee";
 
 const phoneSchema = z.string().regex(/^0\d{9}$/, "Enter a valid 10-digit Ghanaian phone number");
 const idempotencySchema = z.string().min(8).max(100);
@@ -42,13 +43,13 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
     const keys = retryKeys(data.idempotencyKey);
     const { data: earlier, error: earlierError } = await supabaseAdmin.from("orders").select("id,reference,idempotency_key,status").in("idempotency_key", keys).eq("customer_email", email);
     if (earlierError) throw new Error("We could not check your earlier checkout. No payment has been taken — please try again.");
-    let resume: { id: string; reference: string } | null = null;
+    let resume: { id: string; reference: string; amountPesewas: number } | null = null;
     for (const key of keys) {
       const attempt = earlier?.find((row) => row.idempotency_key === key);
       if (!attempt) continue;
-      const { data: attemptPayment } = await supabaseAdmin.from("payments").select("reference,paystack_access_code,paystack_authorization_url,status").eq("order_id", attempt.id).maybeSingle();
+      const { data: attemptPayment } = await supabaseAdmin.from("payments").select("reference,amount_pesewas,paystack_access_code,paystack_authorization_url,status").eq("order_id", attempt.id).maybeSingle();
       if (attemptPayment?.paystack_authorization_url && attemptPayment.paystack_access_code && attemptPayment.status !== "failed") return { authorizationUrl: attemptPayment.paystack_authorization_url, accessCode: attemptPayment.paystack_access_code, reference: attemptPayment.reference, orderReference: attempt.reference };
-      if (attemptPayment && attemptPayment.status === "initialized" && attempt.status === "PENDING") { resume = { id: attempt.id, reference: attempt.reference }; break; }
+      if (attemptPayment && attemptPayment.status === "initialized" && attempt.status === "PENDING") { resume = { id: attempt.id, reference: attempt.reference, amountPesewas: attemptPayment.amount_pesewas }; break; }
     }
     const nextKey = keys.find((key) => !earlier?.some((row) => row.idempotency_key === key));
     if (!resume && !nextKey) throw new Error("This checkout could not be started after several attempts. No payment has been taken — please close this window and choose the bundle again.");
@@ -57,7 +58,9 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
     const {data:network}=await supabaseAdmin.from('networks').select('slug,active').eq('id',bundle.network_id).single();if(!network?.active)throw new Error('This network is unavailable.');
     // Nothing is created and no payment page is opened until the provider confirms it can deliver this bundle.
     await assertProviderCanDeliver({ networkSlug: network.slug, capacityMb: bundle.capacity_mb, recipientPhone: data.recipientPhone });
-    let order = resume;
+    // MoMo Direct: 3% processing fee on top of the bundle price. The order keeps the bundle price; only Paystack is sent the total.
+    const charge = chargeFor("momo", resume ? resume.amountPesewas : bundle.price_pesewas);
+    let order: { id: string; reference: string } | null = resume;
     if (!order) {
       const orderReference = `MDL-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
       const { data: created, error: orderError } = await supabaseAdmin.from("orders").insert({
@@ -75,7 +78,7 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
       }).select("id,reference").single();
       if (orderError) throw new Error(orderError.code === "23505" ? "This order is already being prepared. Please wait a moment — you will not be charged twice." : "Your order could not be saved. No payment has been taken — please try again.");
       order = created;
-      const { error: paymentError } = await supabaseAdmin.from("payments").insert({ reference: `order-${order.id}`, order_id: order.id, user_id: userId, customer_email: email, amount_pesewas: bundle.price_pesewas, purpose: "order_payment", idempotency_key: nextKey! });
+      const { error: paymentError } = await supabaseAdmin.from("payments").insert({ reference: `order-${order.id}`, order_id: order.id, user_id: userId, customer_email: email, amount_pesewas: charge.original, purpose: "order_payment", idempotency_key: nextKey!, gateway_response: { [CHARGE_KEY]: charge } });
       if (paymentError) {
         await supabaseAdmin.from("orders").delete().eq("id", order.id);
         throw new Error("Your order could not be saved. No payment has been taken — please try again.");
@@ -85,21 +88,21 @@ export const initializeOrderPayment = createServerFn({ method: "POST" })
     try {
       const initialized = await paystack("transaction/initialize", { method: "POST", body: {
         email,
-        amount: bundle.price_pesewas,
+        amount: charge.total,
         currency: "GHS",
         reference: paymentReference,
         callback_url: `${returnOrigin(data.origin)}/payment/callback`,
-        metadata: { order_id: order.id, order_reference: order.reference },
+        metadata: { order_id: order.id, order_reference: order.reference, payment_method: "momo_direct", original_amount_pesewas: charge.original, processing_fee_pesewas: charge.fee, total_charged_pesewas: charge.total },
       } });
       const accessCode = String(initialized["access_code"] ?? "");
       const authorizationUrl = String(initialized["authorization_url"] ?? "");
       if (!accessCode || !authorizationUrl) throw new Error("Paystack returned an incomplete checkout");
-      await supabaseAdmin.from("payments").update({ paystack_access_code: accessCode, paystack_authorization_url: authorizationUrl, gateway_response: initialized }).eq("reference", paymentReference);
+      await supabaseAdmin.from("payments").update({ paystack_access_code: accessCode, paystack_authorization_url: authorizationUrl, gateway_response: { ...initialized, [CHARGE_KEY]: charge } }).eq("reference", paymentReference);
       return { authorizationUrl, accessCode, reference: paymentReference, orderReference: order.reference };
     } catch (error) {
       // No payment page was ever shown for this attempt, so it is closed. A retry starts a fresh attempt.
       console.error("Order checkout could not be opened", paymentReference, error);
-      await supabaseAdmin.from("payments").update({ status: "failed", gateway_response: { message: error instanceof Error ? error.message : "Initialization failed" } }).eq("reference", paymentReference).eq("status", "initialized");
+      await supabaseAdmin.from("payments").update({ status: "failed", gateway_response: { message: error instanceof Error ? error.message : "Initialization failed", [CHARGE_KEY]: charge } }).eq("reference", paymentReference).eq("status", "initialized");
       await supabaseAdmin.from("orders").update({ status: "FAILED", payment_status: "failed", failure_reason: "Payment checkout could not be initialized" }).eq("id", order.id).eq("payment_status", "initialized");
       throw new Error("The payment page could not be opened. No payment has been taken — please try again.");
     }
@@ -123,31 +126,33 @@ export const initializeWalletFunding = createServerFn({ method: "POST" })
       if (attempt.status === "initialized" && attempt.amount_pesewas === data.amountPesewas) { reference = attempt.reference; break; }
     }
     await requireCommerceReady();
+    // Wallet top-up: 3% processing fee on top of the requested amount. The wallet is credited the requested amount only.
+    const charge = chargeFor("wallet_topup", data.amountPesewas);
     if (!reference) {
       const nextKey = keys.find((key) => !earlier?.some((row) => row.idempotency_key === key));
       if (!nextKey) throw new Error("This top-up could not be started after several attempts. No payment has been taken — please reload the page and try again.");
       reference = `wallet-${crypto.randomUUID()}`;
-      const { error } = await supabaseAdmin.from("payments").insert({ reference, user_id: context.userId, customer_email: profile.email, amount_pesewas: data.amountPesewas, purpose: "wallet_funding", idempotency_key: nextKey });
+      const { error } = await supabaseAdmin.from("payments").insert({ reference, user_id: context.userId, customer_email: profile.email, amount_pesewas: charge.original, purpose: "wallet_funding", idempotency_key: nextKey, gateway_response: { [CHARGE_KEY]: charge } });
       if (error) throw new Error(error.code === "23505" ? "This top-up is already being prepared. Please wait a moment — you will not be charged twice." : "Your top-up could not be saved. No payment has been taken — please try again.");
     }
     try {
       const initialized = await paystack("transaction/initialize", { method: "POST", body: {
         email: profile.email,
-        amount: data.amountPesewas,
+        amount: charge.total,
         currency: "GHS",
         reference,
         callback_url: `${returnOrigin(data.origin)}/payment/callback`,
-        metadata: { purpose: "wallet_funding", user_id: context.userId },
+        metadata: { purpose: "wallet_funding", user_id: context.userId, payment_method: "wallet_topup", original_amount_pesewas: charge.original, processing_fee_pesewas: charge.fee, total_charged_pesewas: charge.total },
       } });
       const accessCode = String(initialized["access_code"] ?? "");
       const authorizationUrl = String(initialized["authorization_url"] ?? "");
       if (!accessCode || !authorizationUrl) throw new Error("Paystack returned an incomplete checkout");
-      await supabaseAdmin.from("payments").update({ paystack_access_code: accessCode, paystack_authorization_url: authorizationUrl, gateway_response: initialized }).eq("reference", reference);
+      await supabaseAdmin.from("payments").update({ paystack_access_code: accessCode, paystack_authorization_url: authorizationUrl, gateway_response: { ...initialized, [CHARGE_KEY]: charge } }).eq("reference", reference);
       return { authorizationUrl, accessCode, reference };
     } catch (error) {
       // No payment page was shown, so this attempt is closed and can never credit the wallet.
       console.error("Wallet top-up checkout could not be opened", reference, error);
-      await supabaseAdmin.from("payments").update({ status: "failed", gateway_response: { message: error instanceof Error ? error.message : "Initialization failed" } }).eq("reference", reference).eq("status", "initialized");
+      await supabaseAdmin.from("payments").update({ status: "failed", gateway_response: { message: error instanceof Error ? error.message : "Initialization failed", [CHARGE_KEY]: charge } }).eq("reference", reference).eq("status", "initialized");
       throw new Error("The payment page could not be opened. No payment has been taken and your wallet is unchanged — please try again.");
     }
   });

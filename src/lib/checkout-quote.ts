@@ -1,18 +1,16 @@
+import { chargeFor } from "./processing-fee";
+
 export type PaymentMethod = "wallet" | "momo";
 
-/**
- * Processing charge added on top of the catalogue price, in pesewas.
- * No charge is configured for either payment method: customers pay the catalogue price, which is the amount
- * the server sends to the payment gateway and debits from the wallet. Change it here and on the server together.
- */
-export function processingChargePesewas(_method: PaymentMethod, _pricePesewas: number): number {
-  return 0;
+/** Processing fee added on top of the catalogue price, in pesewas: 3% for MoMo Direct, none for the wallet. */
+export function processingChargePesewas(method: PaymentMethod, pricePesewas: number): number {
+  return chargeFor(method, pricePesewas).fee;
 }
 
-/** What the customer is shown before paying. The server always charges the catalogue price itself. */
+/** What the customer is shown before paying. The server works out the same figures from the same rules. */
 export function checkoutQuote(method: PaymentMethod, pricePesewas: number) {
-  const charge = processingChargePesewas(method, pricePesewas);
-  return { price: pricePesewas, charge, total: pricePesewas + charge };
+  const charge = chargeFor(method, pricePesewas);
+  return { price: charge.original, charge: charge.fee, total: charge.total };
 }
 
 /** A wallet can pay only when its balance covers the whole total. */

@@ -4,9 +4,11 @@ import { defaultDeliveryNotices, noticeFor, parseDeliveryNotices } from "@/lib/d
 import { parseDeliveryTracker } from "@/lib/delivery-tracker";
 
 describe("checkout amounts", () => {
-  it("charges the catalogue price with no added processing charge on either method", () => {
+  it("adds 3% for MoMo Direct and nothing for a wallet purchase", () => {
+    expect(checkoutQuote("wallet", 10000)).toEqual({ price: 10000, charge: 0, total: 10000 });
+    expect(checkoutQuote("momo", 10000)).toEqual({ price: 10000, charge: 300, total: 10300 });
     expect(checkoutQuote("wallet", 399)).toEqual({ price: 399, charge: 0, total: 399 });
-    expect(checkoutQuote("momo", 399)).toEqual({ price: 399, charge: 0, total: 399 });
+    expect(checkoutQuote("momo", 399)).toEqual({ price: 399, charge: 12, total: 411 });
   });
   it("lets a wallet pay only when the balance covers the whole total", () => {
     expect(walletCovers(399, 399)).toBe(true);

@@ -12,6 +12,8 @@ import { formatGhs } from "@/lib/format";
 import { checkoutQuote, walletCovers, type PaymentMethod } from "@/lib/checkout-quote";
 import { deliveryNoticesOptions, walletBalanceOptions } from "@/lib/checkout-queries";
 import { noticeFor } from "@/lib/delivery-notices";
+import { feePercentLabel } from "@/lib/processing-fee";
+import { networkMismatchWarning } from "@/lib/phone-network";
 import { initializeOrderPayment, purchaseWithWallet } from "@/lib/payments.functions";
 import { useAuth } from "@/hooks/auth-context";
 
@@ -66,6 +68,7 @@ export function CheckoutFlow({ bundle, networkName, networkSlug, initialPhone = 
   const resolvedEmail = user?.email ?? email;
   const emailReady = emailSchema.safeParse(resolvedEmail).success;
   const notice = notices.data ? noticeFor(notices.data, networkSlug) : "";
+  const mismatch = networkMismatchWarning(phone, networkSlug);
 
   const payment = useMutation({
     mutationFn: async () => {
@@ -141,7 +144,7 @@ export function CheckoutFlow({ bundle, networkName, networkSlug, initialPhone = 
               {user ? <button type="button" disabled={walletShort} onClick={() => choose("wallet")} className="flex w-full items-center gap-4 rounded-2xl border-2 p-4 text-left transition-colors hover:border-success disabled:opacity-60 disabled:hover:border-border">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success"><WalletCards className="h-6 w-6" /></span>
                 <span className="min-w-0 flex-1"><span className="block text-base font-bold">MyDataLinkGH Wallet</span><span className="block text-sm text-muted-foreground">{balance.isPending ? "Checking balance…" : balance.isError ? "Balance unavailable right now" : `Balance: ${formatGhs(balance.data.balancePesewas)}`}</span></span>
-                <span className="shrink-0 text-right"><span className="block text-lg font-black text-success">{formatGhs(walletQuote.total)}</span><span className="block text-xs text-success">{walletShort ? "Not enough balance" : walletQuote.charge ? `+${formatGhs(walletQuote.charge)} charge` : "No fee"}</span></span>
+                <span className="shrink-0 text-right"><span className="block text-lg font-black text-success">{formatGhs(walletQuote.total)}</span><span className="block text-xs text-success">{walletShort ? "Not enough balance" : walletQuote.charge ? `incl. ${formatGhs(walletQuote.charge)} fee` : "No fee"}</span></span>
               </button> : <div className="flex w-full items-center gap-4 rounded-2xl border-2 border-dashed p-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success"><WalletCards className="h-6 w-6" /></span>
                 <span className="min-w-0 flex-1"><span className="block text-base font-bold">MyDataLinkGH Wallet</span><span className="block text-sm text-muted-foreground">For account holders. <Link to="/SignIn" className="font-bold text-foreground underline underline-offset-2">Sign in</Link> to pay from your wallet.</span></span>
@@ -150,7 +153,7 @@ export function CheckoutFlow({ bundle, networkName, networkSlug, initialPhone = 
               <button type="button" onClick={() => choose("momo")} className="flex w-full items-center gap-4 rounded-2xl border-2 p-4 text-left transition-colors hover:border-mtn">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-mtn/25 text-[oklch(0.45_0.12_75)]"><Smartphone className="h-6 w-6" /></span>
                 <span className="min-w-0 flex-1"><span className="block text-base font-bold">MoMo Direct</span><span className="block text-sm text-muted-foreground">Pay with Mobile Money</span></span>
-                <span className="shrink-0 text-right"><span className="block text-lg font-black text-[oklch(0.5_0.13_75)]">{formatGhs(momoQuote.total)}</span><span className="block text-xs text-[oklch(0.5_0.13_75)]">{momoQuote.charge ? `+${formatGhs(momoQuote.charge)} charge` : "No fee"}</span></span>
+                <span className="shrink-0 text-right"><span className="block text-lg font-black text-[oklch(0.5_0.13_75)]">{formatGhs(momoQuote.total)}</span><span className="block text-xs text-[oklch(0.5_0.13_75)]">{momoQuote.charge ? `incl. ${formatGhs(momoQuote.charge)} fee (${feePercentLabel("momo")})` : "No fee"}</span></span>
               </button>
               <button type="button" onClick={close} className="mt-1 h-12 rounded-xl bg-muted text-base font-bold">Cancel</button>
             </div>
@@ -168,10 +171,13 @@ export function CheckoutFlow({ bundle, networkName, networkSlug, initialPhone = 
                 <div className="min-w-0 flex-1"><p className="text-2xl font-black leading-none">{bundle.size_label}</p><p className="mt-1 text-sm opacity-80">{networkName} Bundle</p></div>
                 <p className="shrink-0 text-2xl font-black">{formatGhs(quote.price)}</p>
               </div>
-              <div className="rounded-2xl bg-muted/60 p-4"><p className="text-sm text-muted-foreground">Recipient</p><p className="mt-1 text-xl font-black tracking-wide">{phone}</p></div>
+              <div className="rounded-2xl bg-muted/60 p-4"><p className="text-sm text-muted-foreground">Recipient</p><p className="mt-1 text-xl font-black tracking-wide">{phone}</p>{mismatch && <p role="alert" className="mt-2 flex items-start gap-2 rounded-xl bg-destructive/10 p-3 text-sm text-destructive"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{mismatch}</p>}</div>
               <dl className="grid gap-2 rounded-2xl bg-muted/60 p-4 text-sm">
-                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Bundle price</dt><dd className="font-semibold">{formatGhs(quote.price)}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Processing charge</dt><dd className="font-semibold">{quote.charge ? formatGhs(quote.charge) : "None"}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Network</dt><dd className="font-semibold">{networkName}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Bundle size</dt><dd className="font-semibold">{bundle.size_label}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Payment method</dt><dd className="font-semibold">{method === "wallet" ? "MyDataLinkGH Wallet" : "MoMo Direct"}</dd></div>
+                <div className="flex justify-between gap-3 border-t pt-2"><dt className="text-muted-foreground">Bundle price</dt><dd className="font-semibold">{formatGhs(quote.price)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Processing fee{method === "momo" ? ` (${feePercentLabel("momo")})` : ""}</dt><dd className="font-semibold">{formatGhs(quote.charge)}</dd></div>
                 <div className="flex justify-between gap-3 border-t pt-2 text-base"><dt className="font-bold">Total to pay</dt><dd className="font-black">{formatGhs(quote.total)}</dd></div>
                 {method === "wallet" && balance.data && <div className="flex justify-between gap-3 text-xs text-muted-foreground"><dt>Wallet balance after payment</dt><dd>{formatGhs(Math.max(0, balance.data.balancePesewas - quote.total))}</dd></div>}
               </dl>

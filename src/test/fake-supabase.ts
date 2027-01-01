@@ -74,6 +74,21 @@ export const supabaseAdmin = {
       }
       order["status"] = "REFUNDED"; order["payment_status"] = "refunded"; return { data: true, error: null };
     }
+    if (name === "confirm_paystack_payment") {
+      // Mirrors the database function: a confirmed payment is applied once, and a top-up credits the payment's original amount.
+      const payment = table("payments").find((row) => row["reference"] === args["p_reference"]);
+      if (!payment) return { data: null, error: { message: "Payment not found" } };
+      if (payment["status"] === "success") return { data: { status: "success", duplicate: true }, error: null };
+      payment["status"] = args["p_status"]; payment["gateway_response"] = args["p_gateway_response"];
+      if (args["p_status"] === "success" && payment["purpose"] === "wallet_funding") {
+        const wallet = table("wallets")[0]!; wallet["balance_pesewas"] = Number(wallet["balance_pesewas"]) + Number(payment["amount_pesewas"]);
+        table("wallet_transactions").push({ kind: "credit", amount_pesewas: payment["amount_pesewas"], reference: `PAYSTACK-${args["p_reference"]}` });
+      } else if (payment["order_id"]) {
+        const order = table("orders").find((row) => row["id"] === payment["order_id"]);
+        if (order) { order["payment_status"] = args["p_status"]; order["status"] = args["p_status"] === "success" ? "PROCESSING" : "FAILED"; }
+      }
+      return { data: { status: args["p_status"], duplicate: false }, error: null };
+    }
     return { data: null, error: { message: `unexpected rpc ${name}` } };
   },
 };

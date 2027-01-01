@@ -1,4 +1,6 @@
 import { isVerifiedPayment } from './payment-rules';
+import { keepCharge } from './processing-fee';
+import type { Json } from '@/integrations/supabase/types';
 import { paystack } from "./paystack.server";
 import { fulfilOrder } from "./provider.server";
 
@@ -18,14 +20,14 @@ export async function verifyPaymentAndFulfil(reference: string) {
   const transactionStatus = String(transaction["status"] ?? "");
   const paid = isVerifiedPayment(transaction, payment);
   if (paid) {
-    const { error } = await supabaseAdmin.rpc("confirm_paystack_payment", { p_reference: reference, p_status: "success", p_gateway_response: transaction });
+    const { error } = await supabaseAdmin.rpc("confirm_paystack_payment", { p_reference: reference, p_status: "success", p_gateway_response: keepCharge(transaction, payment.gateway_response) as Json });
     if (error) throw new Error(error.message);
     const orderId = payment.order_id;
     if (orderId) await deliverSafely(orderId);
     return { status: "success" as const, purpose: payment.purpose, orderId };
   }
   if (["failed", "cancelled"].includes(transactionStatus)) {
-    const { error } = await supabaseAdmin.rpc("confirm_paystack_payment", { p_reference: reference, p_status: transactionStatus, p_gateway_response: transaction });
+    const { error } = await supabaseAdmin.rpc("confirm_paystack_payment", { p_reference: reference, p_status: transactionStatus, p_gateway_response: keepCharge(transaction, payment.gateway_response) as Json });
     if (error) throw new Error(error.message);
     return { status: transactionStatus as "failed" | "cancelled", purpose: payment.purpose, orderId: payment.order_id };
   }

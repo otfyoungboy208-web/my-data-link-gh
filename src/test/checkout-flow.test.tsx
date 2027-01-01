@@ -43,7 +43,7 @@ describe("checkout popups", () => {
     fireEvent.click(screen.getByRole("button", { name: /MyDataLinkGH Wallet/ }));
     expect(screen.getByText("Confirm Wallet Payment")).toBeInTheDocument();
     expect(screen.getByText("0241234567")).toBeInTheDocument();
-    expect(screen.getByText("Processing charge").nextSibling).toHaveTextContent("None");
+    expect(screen.getByText("Processing fee").nextSibling).toHaveTextContent("GH₵0.00");
     expect(await screen.findByText("Approved MTN notice")).toBeInTheDocument();
     const pay = screen.getByRole("button", { name: "Pay GH₵3.99" });
     fireEvent.click(pay);
@@ -80,7 +80,9 @@ describe("checkout popups", () => {
     expect(screen.queryByRole("button", { name: /MyDataLinkGH Wallet/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /MoMo Direct/ }));
     expect(screen.getByText("Confirm MoMo Payment")).toBeInTheDocument();
-    const pay = screen.getByRole("button", { name: "Pay GH₵3.99" });
+    expect(screen.getByText("Processing fee (3%)").nextSibling).toHaveTextContent("GH₵0.12");
+    expect(screen.getByText("Total to pay").nextSibling).toHaveTextContent("GH₵4.11");
+    const pay = screen.getByRole("button", { name: "Pay GH₵4.11" });
     expect(pay).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Email for receipt and order tracking"), { target: { value: "kofi@example.com" } });
     fireEvent.click(pay);

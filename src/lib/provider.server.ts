@@ -1,5 +1,6 @@
 import type {Database} from '@/integrations/supabase/types';
 import {paystack} from './paystack.server';
+import {keepCharge} from './processing-fee';
 import {isFinalOrder,isConfirmedRefund} from './payment-rules';
 import {dataMart,object,DataMartError,type ProviderObject} from './datamart.server';
 import {providerNetwork,providerCapacity,mapProviderStatus,canCancelProviderOrder,classifyProviderFailure,nextDeliveryStep} from './datamart-rules';
@@ -12,7 +13,7 @@ export async function refundOrderInternal(order: OrderRow, reason: string) {
     if (error) throw new Error(error.message);
     return { refunded: true };
   }
-  const {data:payment,error:paymentError}=await supabaseAdmin.from('payments').select('reference,status,refund_id,refund_status').eq('order_id',order.id).eq('status','success').maybeSingle();
+  const {data:payment,error:paymentError}=await supabaseAdmin.from('payments').select('reference,status,refund_id,refund_status,gateway_response').eq('order_id',order.id).eq('status','success').maybeSingle();
   if(paymentError)throw new Error(paymentError.message);
   if(!payment)throw new Error('A verified payment is required for refund.');
   if(!payment.refund_id){const {data:claimed,error:ce}=await supabaseAdmin.rpc('claim_paystack_refund',{p_reference:payment.reference});if(ce)throw new Error(ce.message);if(!claimed)return {refunded:true,pending:true};}
@@ -20,7 +21,7 @@ export async function refundOrderInternal(order: OrderRow, reason: string) {
     const refund=payment.refund_id?await paystack(`refund/${encodeURIComponent(payment.refund_id)}`):await paystack('refund',{method:'POST',body:{transaction:payment.reference}});
     const refundStatus=String(refund['status']??'pending');
     const refundId=String(refund['id']??payment.refund_id??'');
-    await supabaseAdmin.from('payments').update({refund_id:refundId,refund_status:refundStatus,gateway_response:refund}).eq('reference',payment.reference);
+    await supabaseAdmin.from('payments').update({refund_id:refundId,refund_status:refundStatus,gateway_response:keepCharge(refund,payment.gateway_response)}).eq('reference',payment.reference);
     if(isConfirmedRefund(refundStatus)){await supabaseAdmin.from('payments').update({status:'refunded'}).eq('reference',payment.reference);await supabaseAdmin.from('orders').update({status:'REFUNDED',payment_status:'refunded',failure_reason:reason}).eq('id',order.id);return {refunded:true};}
     await supabaseAdmin.from('orders').update({status:'FAILED',failure_reason:`Refund ${refundStatus}: ${reason}`}).eq('id',order.id);
     return {refunded:true,pending:true};

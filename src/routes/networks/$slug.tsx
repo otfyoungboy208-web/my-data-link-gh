@@ -3,6 +3,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { PublicLayout } from "@/components/public-layout";
+import { AdSlot } from "@/components/ad-slot";
 import { MarketplaceBrowser } from "@/components/marketplace";
 import { NetworkBadge } from "@/components/network-badge";
 import { DeliveryTrackerPanel } from "@/components/delivery-tracker";
@@ -32,7 +33,7 @@ function NetworkPage() {
     <div className="page-container grid gap-4 pt-6">
       <div className={`flex items-center gap-4 rounded-3xl p-5 shadow-soft sm:gap-5 sm:p-7 ${banner}`}><NetworkBadge network={network.slug} className="h-14 w-14 sm:h-16 sm:w-16" /><div className="min-w-0"><h1 className="text-2xl font-black tracking-tight sm:text-3xl">{network.name} Data Bundles</h1><p className="mt-1 max-w-2xl text-sm leading-6 opacity-80">{network.description}</p></div></div>
     </div>
-    <MarketplaceBrowser networks={data.networks} bundles={data.bundles} selectedNetwork={slug} search={search} onSearch={(patch) => navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })} />
+    <AdSlot placement="marketplace" className="page-container mt-6" /><MarketplaceBrowser networks={data.networks} bundles={data.bundles} selectedNetwork={slug} search={search} onSearch={(patch) => navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })} />
     {/* The provider documents one general tracker only; AirtelTigo has no delivery panel. */}
     {(slug === "mtn" || slug === "telecel") && <div className="page-container pb-10"><DeliveryTrackerPanel /></div>}
   </main></PublicLayout>;

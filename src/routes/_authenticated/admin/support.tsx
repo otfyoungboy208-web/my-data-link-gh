@@ -1,8 +1,40 @@
-import {createFileRoute} from '@tanstack/react-router';
-import {z} from 'zod';
-import {AdminRecords} from '@/components/admin-records';
-import {adminRecordsOptions} from '@/lib/admin-queries';
-import {PageError,PageNotFound} from '@/components/page-state';
-import {pageMeta} from '@/lib/seo';
-export const Route=createFileRoute('/_authenticated/admin/support')({validateSearch:z.object({q:z.string().default('').catch(''),status:z.string().default('').catch(''),page:z.number().default(1).catch(1)}),loaderDeps:({search})=>search,loader:({context,deps})=>context.queryClient.ensureQueryData(adminRecordsOptions('support_tickets',deps.q,deps.status,Math.max(1,deps.page))),head:()=>({meta:pageMeta('Admin Support tickets | My Data Link GH','Manage marketplace support tickets securely.')}),errorComponent:PageError,notFoundComponent:PageNotFound,component:Page});
-function Page(){const search=Route.useSearch();const navigate=Route.useNavigate();return <AdminRecords resource="support_tickets" title="Support tickets" search={search} onSearch={patch=>navigate({search:prev=>({...prev,...patch}),replace:true})}/>;}
+import { createFileRoute } from '@tanstack/react-router';
+import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query';
+import { useEffect,useRef,useState } from 'react';
+import { ArrowLeft, CheckCheck, LoaderCircle, MessageCircle, RefreshCw, SendHorizontal } from 'lucide-react';
+import {toast} from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {supabase} from '@/integrations/supabase/client';
+import {adminGetConversation,adminListConversations,adminReplyConversation,adminSetConversationStatus} from '@/lib/chat.functions';
+import {CHAT_MESSAGE_MAX,chatStatusLabel} from '@/lib/chat';
+import {formatDate} from '@/lib/format';
+import {cn} from '@/lib/utils';
+export const Route=createFileRoute('/_authenticated/admin/support')({component:Page});
+function Page(){
+  const [filter,setFilter]=useState<'active'|'resolved'|'all'>('active');const [q,setQ]=useState('');const [id,setId]=useState<string|null>(null);const [draft,setDraft]=useState('');const client=useQueryClient();const scroll=useRef<HTMLDivElement>(null);
+  const inbox=useQuery({queryKey:['admin','support-inbox',filter],queryFn:()=>adminListConversations({data:{filter}}),refetchInterval:15000});
+  const conversation=useQuery({queryKey:['admin','support-conversation',id],queryFn:()=>adminGetConversation({data:{id:id!}}),enabled:Boolean(id),refetchInterval:4000});
+  const refresh=()=>{client.invalidateQueries({queryKey:['admin','support-inbox']});client.invalidateQueries({queryKey:['admin','support-conversation']});};
+  const reply=useMutation({mutationFn:()=>adminReplyConversation({data:{id:id!,message:draft.trim()}}),onSuccess:()=>{setDraft('');refresh();},onError:e=>toast.error('Reply was not sent',{description:e.message})});
+  const status=useMutation({mutationFn:(value:'open'|'resolved')=>adminSetConversationStatus({data:{id:id!,status:value}}),onSuccess:()=>{toast.success('Conversation status updated');refresh();},onError:e=>toast.error(e.message)});
+  useEffect(()=>{if(!id)return;const channel=supabase.channel(`admin-support-${id}-${Math.random()}`).on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages',filter:`ticket_id=eq.${id}`},()=>{client.invalidateQueries({queryKey:['admin','support-conversation',id]});client.invalidateQueries({queryKey:['admin','support-inbox']});}).subscribe();return()=>{supabase.removeChannel(channel);};},[id,client]);
+  useEffect(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;},[conversation.data?.messages.length,id]);
+  const selected=conversation.data;const rows=(inbox.data?.conversations??[]).filter(t=>`${t.customerName} ${t.customerEmail} ${t.reference} ${t.subject}`.toLowerCase().includes(q.toLowerCase()));
+  return <div><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl font-black">Customer support</h1><p className="mt-2 text-sm text-muted-foreground">Live chats and existing support tickets, together in one inbox. While this page is open, customers see the team as online.</p></div><Button variant="outline" onClick={refresh}><RefreshCw size={16}/>Refresh</Button></div>
+    {inbox.data?.ready===false&&<p role="alert" className="mt-5 rounded-xl border p-4 text-sm">The live chat database changes have not been applied yet. Existing support ticket data is preserved.</p>}
+    <div className="mt-6 grid min-h-[32rem] gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <section className={cn('surface-card min-w-0 overflow-hidden',id&&'hidden lg:block')}><div className="grid gap-3 border-b p-4"><Input aria-label="Search conversations" placeholder="Search name, email or reference" value={q} onChange={e=>setQ(e.target.value)}/><div className="flex gap-1">{(['active','resolved','all'] as const).map(f=><button type="button" key={f} onClick={()=>setFilter(f)} className={cn('min-h-10 flex-1 rounded-lg px-2 text-xs font-bold capitalize',filter===f?'bg-navy text-navy-foreground':'bg-muted')}>{f}</button>)}</div></div>
+        <div className="max-h-[38rem] overflow-y-auto">{inbox.isPending?<p className="p-6 text-sm">Loading conversations…</p>:inbox.isError?<p role="alert" className="p-4 text-sm text-destructive">{inbox.error.message}</p>:rows.length?rows.map(t=><button type="button" key={t.id} onClick={()=>{setId(t.id);setDraft('');}} data-testid="conversation-row" className={cn('block w-full border-b p-4 text-left hover:bg-muted',t.id===id&&'bg-accent')}><div className="flex items-center justify-between gap-2"><span className="truncate font-bold">{t.customerName}</span>{t.unread>0&&<span className="rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold text-navy-foreground">{t.unread}</span>}</div><p className="mt-1 truncate text-xs text-muted-foreground">{t.isGuest?'Guest':'Customer'} · {t.channel==='chat'?'Chat':t.subject}</p><p className="mt-2 truncate text-sm">{t.lastMessage||'No messages yet'}</p><p className="mt-2 text-[11px] text-muted-foreground">{chatStatusLabel(t.status,'admin')} · {formatDate(t.lastMessageAt)}</p></button>):<p className="p-6 text-sm text-muted-foreground">No conversations in this view.</p>}</div>
+      </section>
+      <section className={cn('surface-card flex min-w-0 flex-col overflow-hidden',!id&&'hidden lg:flex')}>
+        {!id?<div className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center text-muted-foreground"><MessageCircle size={36}/><p>Choose a conversation to read and reply.</p></div>:conversation.isPending?<p className="flex items-center gap-2 p-8"><LoaderCircle className="animate-spin"/>Loading conversation…</p>:conversation.isError?<div role="alert" className="p-6"><p className="text-sm text-destructive">{conversation.error.message}</p><Button className="mt-3" onClick={()=>conversation.refetch()}>Try again</Button></div>:selected&&<>
+          <header className="flex flex-wrap items-center gap-3 border-b p-4"><Button variant="ghost" size="icon" className="lg:hidden" aria-label="Back to inbox" onClick={()=>setId(null)}><ArrowLeft/></Button><div className="min-w-0 flex-1"><h2 className="truncate font-bold">{selected.customerName}</h2><p className="break-words text-xs text-muted-foreground">{selected.customerEmail||'No email supplied'} · {selected.isGuest?'Guest':'Signed-in customer'}</p><p className="mt-1 text-[11px] text-muted-foreground">{selected.reference} · {chatStatusLabel(selected.status,'admin')}</p></div><Button variant="outline" size="sm" disabled={status.isPending} onClick={()=>status.mutate(selected.status==='resolved'||selected.status==='closed'?'open':'resolved')}>{selected.status==='resolved'||selected.status==='closed'?'Reopen':'Mark resolved'}</Button></header>
+          <div ref={scroll} className="max-h-[30rem] min-h-72 flex-1 overflow-y-auto bg-muted/40 p-4"><ul className="grid gap-3">{selected.messages.map(m=><li key={m.id} className={cn('flex',m.role==='admin'?'justify-end':'justify-start')}><div className={cn('max-w-[85%] rounded-2xl p-3 text-sm shadow-soft',m.role==='admin'?'bg-navy text-navy-foreground':'bg-card')}><p className="text-[10px] font-bold opacity-70">{m.role==='admin'?'Support team':selected.customerName}</p><p className="whitespace-pre-wrap break-words leading-6">{m.message}</p><p className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-65"><time dateTime={m.createdAt}>{formatDate(m.createdAt)}</time>{m.role==='admin'&&selected.customerLastReadAt&&Date.parse(selected.customerLastReadAt)>=Date.parse(m.createdAt)&&<><CheckCheck size={12}/>Seen</>}</p></div></li>)}</ul></div>
+          <form className="grid gap-2 border-t p-4" onSubmit={e=>{e.preventDefault();if(draft.trim())reply.mutate();}}><Textarea aria-label="Reply message" rows={3} value={draft} maxLength={CHAT_MESSAGE_MAX} onChange={e=>setDraft(e.target.value)} placeholder="Reply to this customer…"/><div className="flex justify-end"><Button disabled={!draft.trim()||reply.isPending||selected.status==='closed'}><SendHorizontal size={16}/>{reply.isPending?'Sending…':'Send reply'}</Button></div></form>
+        </>}
+      </section>
+    </div>
+  </div>;
+}

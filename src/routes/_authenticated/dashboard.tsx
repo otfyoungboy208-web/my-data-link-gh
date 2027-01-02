@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, ChevronRight, CreditCard, Database, LifeBuoy, MapPin, Plus, Receipt, RefreshCw, ShieldCheck, ShoppingBag, Signal, Smartphone, TrendingUp, UserRound, Wallet, type LucideIcon } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard-layout';
+import { AdSlot } from '@/components/ad-slot';
 import { NetworkBadge, networkTint } from '@/components/network-badge';
 import { CheckoutFlow } from '@/components/checkout-flow';
 import type { BundleItem } from '@/components/marketplace';
@@ -92,6 +93,8 @@ function Dashboard() {
         <Link to="/support" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/10 px-4 text-sm font-bold text-white transition-colors hover:bg-white/20 md:bg-[oklch(0.7_0.17_55)] md:hover:bg-[oklch(0.66_0.17_55)]"><LifeBuoy size={16} />Need Help<ChevronRight size={16} /></Link>
       </div>
     </section>
+
+    <AdSlot placement="dashboard" className="mt-5" />
 
     <section className="relative mt-5 overflow-hidden rounded-3xl bg-card p-4 shadow-soft sm:p-6" aria-labelledby="network-heading">
       <div className={`${topBar} bg-gradient-to-r from-primary via-[oklch(0.62_0.22_25)] to-[oklch(0.55_0.2_262)]`} aria-hidden="true" />

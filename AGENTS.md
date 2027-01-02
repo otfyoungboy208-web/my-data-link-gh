@@ -36,3 +36,4 @@ use the editor.
 - Store money as integer pesewas and convert to GHS only for display; all wallet movements go through atomic database functions with unique references.
 - Use the official DataMart GH developer API through server-only credentials; map network IDs and capacity units explicitly, send stable idempotency keys, and read order status back before declaring delivery complete.
 - Treat https://mydatalinkgh.vercel.app as the fixed production origin and Vercel as the production host; keep preview-only hosts out of production callbacks and public URLs so deployments do not send customers to temporary addresses.
+- Part 4 extends existing support tables and website settings, stores ads in a private bucket and uses native Supabase Auth passkeys (no service-role session minting or duplicate credential store); new admin operations revalidate the active role/session and configured MFA because privileges must never come from browser state.

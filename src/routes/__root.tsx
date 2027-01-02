@@ -99,7 +99,7 @@ function RootComponent() {
       if (session?.user) rememberVisit();
       setLoading(false);
       router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      if (event === "SIGNED_OUT") { queryClient.cancelQueries(); queryClient.clear(); } else queryClient.invalidateQueries();
     });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, [queryClient, router]);

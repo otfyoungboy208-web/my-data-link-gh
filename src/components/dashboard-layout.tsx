@@ -4,6 +4,8 @@ import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Bell, ChevronRight, CreditCard, FileQuestion, Home, LifeBuoy, LogOut, MapPin, Menu, MessageSquare, Receipt, ShieldCheck, ShoppingBag, Smartphone, UserRound, Wallet, type LucideIcon } from 'lucide-react';
 import { Logo } from './brand';
 import { SiteFooter } from './site-footer';
+import { SupportChat } from './support-chat';
+import { AdSlot } from './ad-slot';
 import { NetworkBadge } from './network-badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import { supabase } from '@/integrations/supabase/client';
@@ -81,6 +83,8 @@ export function DashboardLayout({ children, title, description }: { children: Re
       {data.profile.account_status === 'suspended' && <div className="mb-5 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">Your account is suspended. Contact support before placing another order.</div>}
       {children}
     </main>
+    <AdSlot placement="site_bottom" className="mx-auto mt-10 w-full max-w-6xl px-4 sm:px-6" />
     <SiteFooter />
+    <SupportChat />
   </div>;
 }

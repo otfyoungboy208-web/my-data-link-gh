@@ -5,6 +5,7 @@ import { Eye, EyeOff, ArrowRight, MailCheck, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { BrandCenter } from './brand';
+import { PasskeySignIn } from './passkey-sign-in';
 import { SocialSignInButtons } from './auth-buttons';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -49,7 +50,7 @@ export function AccountForm({ mode }: { mode: 'signup' | 'signin' | 'forgot' | '
         {['signup','reset'].includes(mode) && <div className="grid gap-2"><Label htmlFor="confirm-password">Confirm password</Label><Input id="confirm-password" className="h-11" type={visible ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} /><p className="text-xs text-muted-foreground">Use at least 8 characters.</p></div>}
         {mode === 'signup' && <label className="flex gap-2 text-xs leading-5"><input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} required /><span>I agree to the <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link>.</span></label>}
         <Button className="mt-1 h-12" type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Please wait…' : mode === 'signup' ? 'Create account' : mode === 'signin' ? 'Sign in' : mode === 'reset' ? 'Update password' : 'Send secure link'}<ArrowRight size={18} /></Button>
-      </form>{mode === 'signin' && <Link to="/otp-login" className="mt-4 block text-center text-xs font-semibold">Sign in with an email link instead</Link>}
+      </form>{mode === 'signin' && <PasskeySignIn />}{mode === 'signin' && <Link to="/otp-login" className="mt-4 block text-center text-xs font-semibold">Sign in with an email link instead</Link>}
     </>}
     <p className="mt-6 text-center text-sm text-muted-foreground">{mode === 'signup' ? <>Already have an account? <Link to="/SignIn" className="font-bold text-foreground">Sign in</Link></> : <>New to My Data Link GH? <Link to="/SignUp" className="font-bold text-foreground">Create account</Link></>}</p></div><p className="mt-6 flex justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck size={14} />Secure account access · My Data Link GH</p><Link to="/marketplace" className="mt-5 block text-center text-xs text-muted-foreground">← Return to marketplace</Link></div></main>;
 }

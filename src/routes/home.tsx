@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, BadgeCheck, Clock3, CreditCard, Headphones, ShieldCheck, Smartphone, Zap } from "lucide-react";
 import { PublicLayout } from "@/components/public-layout";
+import { AdSlot } from "@/components/ad-slot";
 import { MarketplaceBrowser } from "@/components/marketplace";
 import { NetworkMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ function HomePage() {
         <div className="relative mx-auto w-full max-w-md"><div className="rounded-3xl border border-navy-foreground/15 bg-card p-6 text-card-foreground shadow-lift sm:p-8"><div className="flex items-center justify-between"><div><p className="text-sm font-medium text-muted-foreground">All your networks</p><h2 className="mt-1 text-xl font-extrabold">One simple marketplace</h2></div><Smartphone className="h-8 w-8 text-primary" /></div><div className="mt-6 grid gap-3">{data.networks.map((network) => <Link key={network.id} to="/networks/$slug" params={{ slug: network.slug }} className="flex items-center gap-4 rounded-2xl border p-4 transition-colors hover:bg-muted"><NetworkMark network={network.slug} /><div className="min-w-0 flex-1"><p className="font-bold">{network.name}</p><p className="truncate text-xs text-muted-foreground">Non-expiry bundles available</p></div><ArrowRight className="h-4 w-4" /></Link>)}</div><div className="mt-6 rounded-2xl bg-accent p-4 text-sm text-accent-foreground"><strong>No wallet top-up required.</strong><p className="mt-1 text-xs leading-5">Choose Paystack at checkout and pay for only the bundle you want.</p></div></div></div>
       </div>
     </section>
+    <AdSlot placement="home" className="page-container mt-8" />
     <MarketplaceBrowser networks={data.networks} bundles={data.bundles} search={{ q: "", sort: "popular", featured: false }} onSearch={(patch) => { navigate({to:'/marketplace',search:{q:patch.q??'',sort:patch.sort??'popular',featured:patch.featured??false}}); }} />
     <section className="page-container py-12"><div className="grid gap-4 md:grid-cols-3">{[
       { icon: Zap, title: "Simple, fast ordering", text: "Choose a network and size, enter the recipient number, then pay securely." },

@@ -36,3 +36,5 @@ use the editor.
 - Store money as integer pesewas and convert to GHS only for display; all wallet movements go through atomic database functions with unique references.
 - Use the official DataMart GH developer API through server-only credentials; map network IDs and capacity units explicitly, send stable idempotency keys, and read order status back before declaring delivery complete.
 - Treat https://mydatalinkgh.vercel.app as the fixed production origin and Vercel as the production host; keep preview-only hosts out of production callbacks and public URLs so deployments do not send customers to temporary addresses.
+
+- Keep financial reports read-only for commerce records; append manual/CSV ledger events and provider snapshots to the existing admin-private audit log so no schema or wallet/payment mutation is needed.

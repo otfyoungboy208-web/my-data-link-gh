@@ -11,6 +11,7 @@ class Query {
   private payload: Row | Row[] = {};
   private conflict = "";
   private max = Infinity;
+  private offset = 0;
   constructor(private name: string) {}
   select() { return this; }
   update(payload: Row) { this.op = "update"; this.payload = payload; return this; }
@@ -26,6 +27,7 @@ class Query {
     return this;
   }
   lt() { return this; } gt() { return this; } order() { return this; }
+  range(start: number, end: number) { this.offset = start; this.max = end-start+1; return this; }
   limit(count: number) { this.max = count; return this; }
   private run(): { data: Row[]; error: null } {
     const rows = table(this.name);
@@ -38,7 +40,7 @@ class Query {
     const matched = rows.filter((row) => this.filters.every((filter) => filter(row)));
     if (this.op === "update") { matched.forEach((row) => Object.assign(row, this.payload)); return { data: matched, error: null }; }
     if (this.op === "delete") { db[this.name] = rows.filter((row) => !matched.includes(row)); return { data: matched, error: null }; }
-    return { data: matched.slice(0, this.max), error: null };
+    return { data: matched.slice(this.offset, this.offset + this.max), error: null };
   }
   async maybeSingle() { const { data } = this.run(); return { data: data[0] ?? null, error: null }; }
   async single() { const { data } = this.run(); return data[0] ? { data: data[0], error: null } : { data: null, error: { message: "not found" } }; }

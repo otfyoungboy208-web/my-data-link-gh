@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query';
 import { useEffect,useRef,useState } from 'react';
 import { ArrowLeft, CheckCheck, LoaderCircle, MessageCircle, RefreshCw, SendHorizontal } from 'lucide-react';
@@ -22,7 +22,7 @@ function Page(){
   useEffect(()=>{if(!id)return;const channel=supabase.channel(`admin-support-${id}-${Math.random()}`).on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages',filter:`ticket_id=eq.${id}`},()=>{client.invalidateQueries({queryKey:['admin','support-conversation',id]});client.invalidateQueries({queryKey:['admin','support-inbox']});}).subscribe();return()=>{supabase.removeChannel(channel);};},[id,client]);
   useEffect(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;},[conversation.data?.messages.length,id]);
   const selected=conversation.data;const rows=(inbox.data?.conversations??[]).filter(t=>`${t.customerName} ${t.customerEmail} ${t.reference} ${t.subject}`.toLowerCase().includes(q.toLowerCase()));
-  return <div><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl font-black">Customer support</h1><p className="mt-2 text-sm text-muted-foreground">Live chats and existing support tickets, together in one inbox. While this page is open, customers see the team as online.</p></div><Button variant="outline" onClick={refresh}><RefreshCw size={16}/>Refresh</Button></div>
+  return <div><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl font-black">Customer support</h1><p className="mt-2 text-sm text-muted-foreground">Live chats and existing support tickets, together in one inbox. While this page is open, customers see the team as online.</p></div><Button variant="outline" asChild><Link to="/admin/support-records">Ticket records</Link></Button><Button variant="outline" onClick={refresh}><RefreshCw size={16}/>Refresh</Button></div>
     {inbox.data?.ready===false&&<p role="alert" className="mt-5 rounded-xl border p-4 text-sm">The live chat database changes have not been applied yet. Existing support ticket data is preserved.</p>}
     <div className="mt-6 grid min-h-[32rem] gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <section className={cn('surface-card min-w-0 overflow-hidden',id&&'hidden lg:block')}><div className="grid gap-3 border-b p-4"><Input aria-label="Search conversations" placeholder="Search name, email or reference" value={q} onChange={e=>setQ(e.target.value)}/><div className="flex gap-1">{(['active','resolved','all'] as const).map(f=><button type="button" key={f} onClick={()=>setFilter(f)} className={cn('min-h-10 flex-1 rounded-lg px-2 text-xs font-bold capitalize',filter===f?'bg-navy text-navy-foreground':'bg-muted')}>{f}</button>)}</div></div>

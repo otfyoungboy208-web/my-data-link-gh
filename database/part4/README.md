@@ -44,7 +44,7 @@ Guests receive a random 256-bit access token; only its hash is stored server-sid
 - A slot shows the newest live ad chosen for that placement, not every ad at once. Dates are checked on server fetch and refresh every 30 seconds while the page is open. Expiry is exclusive. Payment return pages show no ads.
 - Counts are approximate, not audited billing figures: one in-view impression per ad/placement/tab session, clicks per tap. Bots, repeated requests and lost network calls can affect counts. No third-party tracking scripts are used.
 - Support online status means an administrator recently had the inbox open, not guaranteed staffing or response time.
-- The inbox shows the latest 100 conversations per status view; each conversation loads the latest 500 messages. Older messages remain stored but are not paginated in this version. Existing tickets stay available through the shared inbox and customer ticket screens.
+- The inbox shows the latest 100 conversations per status view; each conversation loads the latest 500 messages. Older messages remain stored but are not paginated in this version. Existing tickets stay available through the shared inbox and customer ticket screens. The Ticket records link retains the original paginated admin table, filtering and all four ticket-status controls.
 - No real customer data, payments or providers were used in the tests.
 
 ## Checks recorded
